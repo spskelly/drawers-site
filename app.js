@@ -185,9 +185,6 @@
       ['targets.html', 'Targets', 'targets'],
       ['papers.html', 'Papers', 'papers'],
       ['sites.html', 'Sites', 'sites'],
-      ['specimens.html', 'Specimens', 'specimens'],
-      ['taxa.html', 'Taxa', 'taxa'],
-      ['measure.html?c=m38', 'Measures', 'measure'],
       ['search.html', 'Search', 'search'],
       ['method.html', 'Method & Data', 'method']
     ];

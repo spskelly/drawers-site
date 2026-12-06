@@ -3,62 +3,62 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Drawers — East & Southeast Asian Hominin Fossil Registry</title>
+<title>Drawers — East &amp; Southeast Asian Hominin Fossil Registry</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <noscript><div class="wrap"><p>This site needs JavaScript to load its JSON registry data.</p></div></noscript>
 <main id="main"><div class="wrap">
-<h1>East &amp; Southeast Asian hominin fossil records, provenance-first</h1>
-<p class="lede">Drawers collects what scientific papers report about East and Southeast Asian fossil humans—one fact at a time, each paired with its printed value, exact quote, page number, and automated verification label—so you can audit every claim against the source paper yourself.</p>
+<h1>Drawers</h1>
+<p class="lede">An open, provenance-first registry of East and Southeast Asian hominin fossil records—built to put conflicting dates, measurements, taxonomic claims, and ancient protein markers side by side.</p>
+
+<section class="intro-box" aria-label="About this project">
+  <p><strong>About this project:</strong> Drawers is an independent open-data project driven by an interest in Middle and Late Pleistocene human evolution in East and Southeast Asia—especially how Denisovans, <em>Homo longi</em>, East Asian <em>Homo erectus</em>, and newly identified South China lineages relate as enamel proteomics and dental studies redraw the family tree. The goal is simple: gather scattered claims across English and Chinese papers into one structured, auditable registry so researchers and curious readers can compare what papers actually report and see where the sharpest open questions remain.</p>
+  <p class="disclaimer"><strong>Always verify accuracy:</strong> Records here are extracted from scientific papers using language models and checked by an automated second pass (the judge). Automated extraction and normalization can still misread tables, units, or context. Every record carries a verbatim quote, page number, trust label, and DOI link—please verify any number, date, or claim directly against the original published paper before citing or relying on it. Papers are never redistributed beyond short quotes.</p>
+</section>
 
 <form class="search big" action="search.html" method="get" role="search">
-  <input type="search" name="q" placeholder="Search papers, sites, specimens, taxa, SAPs (e.g., Chuanshandong, AMBN, Harbin, Denisovan)" aria-label="Search the registry" autocomplete="off">
+  <input type="search" name="q" placeholder="Search papers, sites, specimens, taxa, or protein SAPs (e.g., Chuanshandong, AMBN, Harbin, Denisovan)" aria-label="Search the registry" autocomplete="off">
   <button class="primary" type="submit">Search</button>
 </form>
 
-<div class="stats" id="stats" aria-live="polite"></div>
+<p class="small muted jump-links">Quick jumps:
+  <a href="paper.html?id=xing_2026_f24e23fa">Xing et al. 2026</a> ·
+  <a href="site.html?s=chuanshandong">Chuanshandong</a> ·
+  <a href="site.html?s=bianfu-cave">Bianfu Cave</a> ·
+  <a href="specimen.html?s=harbin-cranium">Harbin cranium</a> ·
+  <a href="site.html?s=zhirendong">Zhirendong</a> ·
+  <a href="taxon.html?t=denisovan">Denisovan</a>
+</p>
 
-<h2>Research syntheses &amp; proteomics tools</h2>
+<div class="stats compact" id="stats" aria-live="polite"></div>
+
+<h2>Start with the synthesis &amp; proteomics tools</h2>
 <div class="cards">
   <a class="card featured" href="synthesis.html">
     <strong>South China Synthesis (Dec 2026)</strong>
-    <span>How Chuanshandong, Longchuandong, Bianfu Cave, and the genomic AMBN reanalysis decouple AMBN 253G from 273V and show why dental shape cannot substitute for proteomics.</span>
+    <span>Plain-language synthesis of how Chuanshandong, Longchuandong, Bianfu Cave, and the genomic AMBN reanalysis reshape the East Asian picture.</span>
   </a>
   <a class="card featured" href="proteomics.html">
     <strong>Proteomics SAP Matrix</strong>
-    <span>Interactive table of 177 trusted single amino acid polymorphism calls across AMBN, AMELY, and COL1A2, plus 59 molecular sampling events.</span>
+    <span>Interactive 4-locus amino acid matrix (AMBN, AMELY, COL1A2) and molecular sampling log with a short primer on what SAPs are.</span>
   </a>
   <a class="card featured" href="targets.html">
     <strong>Proteomics Sampling Targets</strong>
-    <span>61 East &amp; Southeast Asian fossil sites ranked for next enamel proteomics tests with dates, taxon conflicts, and transparent scoring criteria.</span>
+    <span>61 East &amp; Southeast Asian fossil sites ranked transparently for next enamel proteomics tests.</span>
   </a>
 </div>
 
-<h2>Browse the full registry</h2>
-<div class="cards" id="browse">
-  <a class="card" href="papers.html"><strong>Papers</strong><span>All 238 extracted papers in page order, each with screening verdict, DOI, and verified/rejected records.</span></a>
-  <a class="card" href="sites.html"><strong>Sites</strong><span>All 76 canonical sites with dates, specimens, conflicting taxon claims, and molecular sampling status.</span></a>
-  <a class="card" href="specimens.html"><strong>Specimens</strong><span>All 78 named canonical specimens (Harbin cranium, Dali, Xiahe 1, Penghu 1, Denisova 3, etc.) with age timelines.</span></a>
-  <a class="card" href="taxa.html"><strong>Taxa</strong><span>All 26 assigned taxa (Denisovan, Homo longi, Homo erectus, Neanderthal, Homo sapiens, etc.) with firm vs. tentative counts.</span></a>
-  <a class="card" href="measure.html?c=m38"><strong>Measurements</strong><span>13 side-by-side cranial and molar measurement charts across specimens, every mark linked to its quote.</span></a>
-  <a class="card" href="method.html"><strong>Method, Licenses &amp; SQLite</strong><span>How records are extracted and judged, trust labels, CC-BY-4.0 / MIT licenses, and full SQLite database download.</span></a>
+<h2>Explore the registry</h2>
+<div class="cards three" id="browse">
+  <a class="card" href="papers.html"><strong>Papers (238)</strong><span>Every extracted paper in page order with quotes, trust labels, and DOI links.</span></a>
+  <a class="card" href="sites.html"><strong>Sites (76)</strong><span>Dates, specimens, conflicting taxon claims, and molecular status by site.</span></a>
+  <a class="card" href="specimens.html"><strong>Specimens (78)</strong><span>Side-by-side paper comparisons and interactive age timelines per fossil.</span></a>
+  <a class="card" href="taxa.html"><strong>Taxa (26)</strong><span>Firm vs. tentative species assignments across the corpus.</span></a>
+  <a class="card" href="measure.html?c=m38"><strong>Measurements (13 charts)</strong><span>Cranial and molar metric charts, every mark linked to its quote.</span></a>
+  <a class="card" href="method.html"><strong>Method &amp; SQLite Data</strong><span>Pipeline details, trust labels, CC-BY-4.0 / MIT licenses, and database download.</span></a>
 </div>
-
-<h2>Key starting points</h2>
-<div class="cards">
-  <a class="card" href="paper.html?id=xing_2026_f24e23fa"><strong>Xing et al. 2026 (Nature)</strong><span>Chuanshandong (AMBN 253G + 273M + AMELY 179M) &amp; Longchuandong (Denisovan) enamel proteomics in Guangxi.</span></a>
-  <a class="card" href="paper.html?id=patramanis_2026_8cd37535"><strong>Patramanis et al. 2026</strong><span>Genomic reanalysis of Denisovan AMBN testing super-archaic introgression vs. recombination.</span></a>
-  <a class="card" href="site.html?s=bianfu-cave"><strong>Bianfu Cave (Yunnan)</strong><span>Molecular Denisovans whose premolar and molar EDJ shapes classify to opposite taxa.</span></a>
-  <a class="card" href="specimen.html?s=harbin-cranium"><strong>Harbin cranium</strong><span>Every paper that reports on the Dragon Man skull, side by side with disagreeing age readings.</span></a>
-  <a class="card" href="site.html?s=zhirendong"><strong>Zhirendong (Guangxi)</strong><span>Top ~100–116 ka South China proteomics target in the same province as Chuanshandong &amp; Longchuandong.</span></a>
-  <a class="card" href="taxon.html?t=denisovan"><strong>Denisovan assignments</strong><span>Every firm and tentative Denisovan assignment across the registry.</span></a>
-</div>
-
-<h2>What this is, and is not</h2>
-<p>Every record here is one claim or measurement extracted from a scientific paper, printed verbatim alongside its page number and checked by a second automated pass (the judge). When papers disagree on an age, size, or species assignment, Drawers shows both readings rather than averaging them or picking a winner. Papers are never redistributed beyond short quotes.</p>
-<p><a href="method.html">Read the methodology &amp; download the full SQLite database</a>.</p>
 </div></main>
 <script src="app.js"></script>
 <script>
@@ -67,11 +67,9 @@ Drawers.meta().then(function (m) {
   var h = Drawers.h, t = m.by_trust || {};
   var ok = (t.verified || 0) + (t.verified_repaired || 0) + (t.verified_ruling || 0);
   var items = [
-    [m.records, 'total records with quote & page'],
-    [ok, 'verified records'],
     [m.papers_with_records, 'extracted papers'],
+    [ok, 'verified records (of ' + (m.records || 0).toLocaleString('en-US') + ')'],
     [m.counts.sites, 'canonical fossil sites'],
-    [m.counts.specimens, 'canonical specimens'],
     [m.counts.sap_calls, 'trusted proteomics SAP calls']
   ];
   var box = document.getElementById('stats');
