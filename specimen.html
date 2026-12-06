@@ -76,12 +76,31 @@
       var mid = s.age.low_ka === s.age.high_ka ? '' : ' (middle reading about ' + Math.round(s.age.mid_ka) + ')';
       item('How old', h('dd', { text: span + mid + ', from ' + s.age.readings + ' trusted readings in ' + papersWord(s.age.papers) + '.' }));
     }
-    s.measures.forEach(function (m) {
+    var HEADLINE = ['m38', 'm1', 'm8', 'lm2-md', 'lm2-bl', 'um2-md', 'um2-bl'];
+    var sortedM = (s.measures || []).slice().sort(function (a, b) {
+      var ia = HEADLINE.indexOf(a.slug), ib = HEADLINE.indexOf(b.slug);
+      var pa = ia >= 0 ? ia : 99, pb = ib >= 0 ? ib : 99;
+      return pa - pb || a.name.localeCompare(b.name);
+    });
+    function measDd(m) {
       var dd = h('dd');
       dd.appendChild(h('a', { href: 'measure.html?c=' + m.slug, text: m.med.toLocaleString('en-US') + (m.unit ? ' ' + m.unit : '') }));
-      dd.appendChild(document.createTextNode(' (middle of ' + papersWord(m.papers) + '), #' + m.rank + ' of ' + m.of + ' specimens'));
-      item(m.name, dd);
-    });
+      dd.appendChild(document.createTextNode(' (median of ' + papersWord(m.papers) + '), #' + m.rank + ' of ' + m.of + ' specimens'));
+      return dd;
+    }
+    sortedM.slice(0, 4).forEach(function (m) { item(m.name, measDd(m)); });
+    if (sortedM.length > 4) {
+      var extraM = sortedM.slice(4);
+      var subDl = h('dl');
+      extraM.forEach(function (m) {
+        subDl.appendChild(h('dt', { text: m.name }));
+        subDl.appendChild(measDd(m));
+      });
+      item('More measurements', h('dd', null,
+        h('details', { class: 'more-meas' },
+          h('summary', { text: 'Show ' + extraM.length + ' more measurements' }),
+          subDl)));
+    }
     item('Evidence', h('dd', { text: s.trusted.toLocaleString('en-US') + ' trusted records from ' + papersWord(s.trusted_papers) + ' (' + s.records.toLocaleString('en-US') + ' records from ' + papersWord(s.papers) + ' in all).' }));
     box.appendChild(h('h2', { text: 'In short' }));
     box.appendChild(dl);

@@ -16,9 +16,14 @@
 <main id="main"><div class="wrap">
 <p class="crumbs"><a href="index.html">Home</a> / Proteomics Targets</p>
 <h1>East &amp; Southeast Asian Proteomics Target List</h1>
-<p class="lede">All 61 East and Southeast Asian sites in the current corpus, ranked transparently for enamel proteomics sampling priority based on tooth/jaw material, 30–350 ka time window, conflicting taxonomic claims, prior aDNA failure, and lack of existing proteomics coverage. Click any site to open its full provenance page.</p>
+<p class="lede">All 61 East and Southeast Asian sites in the current corpus, ranked transparently for enamel proteomics sampling priority based on tooth/jaw material, <abbr title="thousands of years ago (kilo-annum)">30–350 ka</abbr> time window, conflicting taxonomic claims, prior <abbr title="ancient DNA">aDNA</abbr> failure, and lack of existing proteomics coverage. Click any pin on the map or site in the table to open its provenance page.</p>
 
 <div class="stats" id="stats"></div>
+
+<section aria-label="Map of East and Southeast Asian sites">
+  <div id="map"></div>
+  <div id="map-card" aria-live="polite"></div>
+</section>
 
 <div class="bar">
   <label for="reg">Region <select id="reg"><option value="">All regions</option></select></label>
@@ -36,9 +41,10 @@
 <div id="table"></div>
 </div></main>
 <script src="app.js"></script>
+<script src="map.js"></script>
 <script>
 (function () {
-  var D = Drawers, h = D.h, data, lastList = [];
+  var D = Drawers, h = D.h, data, lastList = [], mapView = 'all';
   D.chrome('targets', 'Proteomics Targets');
 
   function fmtAge(c) {
@@ -74,6 +80,12 @@
     lastList = list;
 
     document.getElementById('count').textContent = 'Showing ' + list.length + ' of ' + data.candidates.length + ' sites.';
+    if (window.DrawersMap) {
+      DrawersMap.draw(list, document.getElementById('map'), document.getElementById('map-card'), mapView, function (nextView) {
+        mapView = nextView;
+        render(false);
+      });
+    }
     var tb = h('tbody');
     list.forEach(function (c, idx) {
       var siteNode = c.site_slug
