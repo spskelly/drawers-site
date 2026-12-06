@@ -65,10 +65,14 @@
     unresolved: ['unresolved', 'Not settled: the judge was unsure, or the record has not been judged yet.']
   };
   var STATUS_LABEL = {
+    proteomics_sampled_diagnostic: ['proteomics diagnostic', 'b-ok'],
     proteomics_sampled: ['proteomics sampled', 'b-ok'],
     genome_reference_site: ['genome benchmark', 'b-ok'],
     proteomics_sampled_unresolved: ['proteomics unresolved', 'b-tent'],
+    unsampled_adna_failed: ['aDNA failed (unsampled)', 'b-unr'],
+    unsampled_confirmed_no_public_dataset: ['confirmed no public data', 'b-unr'],
     aDNA_failed_or_negative: ['aDNA failed / negative', 'b-unr'],
+    unsampled_in_corpus: ['unsampled in corpus', 'b-neutral'],
     unsampled: ['unsampled', 'b-neutral']
   };
   function statusBadge(st) {
@@ -167,6 +171,13 @@
   }
 
   function chrome(active, title) {
+    if (!document.querySelector('link[rel="icon"]')) {
+      var ico = document.createElement('link');
+      ico.rel = 'icon';
+      ico.type = 'image/svg+xml';
+      ico.href = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#8a3b12"/><text x="16" y="23" text-anchor="middle" font-family="Georgia,serif" font-size="21" font-weight="700" fill="#faf8f4">D</text></svg>');
+      document.head.appendChild(ico);
+    }
     var nav = [
       ['index.html', 'Home', 'home'],
       ['synthesis.html', 'Synthesis', 'synthesis'],

@@ -14,6 +14,10 @@
 <h1>East &amp; Southeast Asian Palaeoproteomics SAP Matrix</h1>
 <p class="lede">Trusted single amino acid polymorphism (SAP) calls extracted from <code>sol61_v8</code> across enamel (<code>AMBN</code>, <code>AMELY</code>, <code>ENAM</code>) and collagen/dentine (<code>COL1A2</code>) loci, separated by whether the paper measured the specimen itself (<code>this_paper</code>) or cited another study. Every call links back to its source paper and page.</p>
 
+<div class="callout small">
+  <strong>What is a SAP?</strong> Ancient DNA rarely survives in warm subtropical East Asia, but tooth enamel and bone collagen proteins survive for hundreds of thousands of years. A <strong>Single Amino Acid Polymorphism (SAP)</strong> is a single-letter amino acid difference at a specific position in a protein (e.g., <code>G</code> vs. <code>A</code> at position 253 of enamel ameloblastin, <code>AMBN 253</code>) that distinguishes fossil human lineages: East Asian <em>H. erectus</em> carries <code>AMBN 253G + 273V</code>, Denisovans carry <code>AMBN 253A + 273V</code> (or <code>M/V</code>) + <code>AMELY 179L</code> + <code>COL1A2 996K</code>, and Guangxi's Chuanshandong carries the decoupled archaic combination <code>AMBN 253G + 273M + AMELY 179M</code>. <a href="synthesis.html">Read the full synthesis →</a>
+</div>
+
 <div class="stats" id="stats"></div>
 
 <h2>Diagnostic 4-locus summary (<code>this_paper</code> calls only)</h2>
@@ -58,24 +62,44 @@
   function renderSummary() {
     var box = document.getElementById('summary-table');
     box.innerHTML = '';
+    var CORE = ['AMBN_253', 'AMBN_273', 'AMELY_179', 'COL1A2_996'];
+    function fmtEntry(v) {
+      if (!v) return null;
+      if (typeof v === 'object' && !Array.isArray(v)) {
+        var bits = [];
+        if (v.peptides) bits.push('peptides: ' + v.peptides);
+        if (v.psms) bits.push('PSMs: ' + v.psms);
+        if (v.page != null) bits.push('p. ' + v.page);
+        return { allele: v.allele || '?', tip: bits.join(' · ') };
+      }
+      return { allele: Array.isArray(v) ? v.join('/') : String(v), tip: '' };
+    }
+    function cellFor(l, k) {
+      var info = fmtEntry(l[k]);
+      if (!info) return h('td', { class: 'nowrap muted', text: '—' });
+      var cls = 'badge ' + (
+        (k === 'AMBN_253' && info.allele === 'G') || (k === 'AMELY_179' && info.allele === 'M') ? 'b-tent'
+        : (k === 'AMBN_273' && info.allele.indexOf('V') >= 0) || (k === 'COL1A2_996' && info.allele.indexOf('K') >= 0) ? 'b-ok'
+        : 'b-neutral'
+      );
+      return h('td', { class: 'nowrap' }, h('span', { class: cls, title: info.tip || null, text: info.allele }));
+    }
     var rows = (data.summary_own || []).map(function (r) {
       var l = r.loci || {};
-      function getL(k) {
-        var v = l[k];
-        if (!v) return '—';
-        return Array.isArray(v) ? v.join(', ') : String(v);
-      }
       var other = Object.keys(l).filter(function (k) {
-        return ['AMBN 253', 'AMBN 273', 'AMELY 179', 'COL1A2 996'].indexOf(k) < 0;
-      }).map(function (k) { return k + ': ' + (Array.isArray(l[k]) ? l[k].join('/') : l[k]); }).join('; ');
+        return CORE.indexOf(k) < 0;
+      }).sort().map(function (k) {
+        var info = fmtEntry(l[k]);
+        return k.replace('_', ' ') + ': ' + (info ? info.allele : '');
+      }).join('; ');
       return h('tr', null,
         h('td', null, siteCell(r.site, r.site_slug)),
         h('td', { text: r.specimen || r.subject || '—' }),
-        h('td', { class: 'nowrap' }, h('code', { text: getL('AMBN 253') })),
-        h('td', { class: 'nowrap' }, h('code', { text: getL('AMBN 273') })),
-        h('td', { class: 'nowrap' }, h('code', { text: getL('AMELY 179') })),
-        h('td', { class: 'nowrap' }, h('code', { text: getL('COL1A2 996') })),
-        h('td', { class: 'small muted', text: other || '' }),
+        cellFor(l, 'AMBN_253'),
+        cellFor(l, 'AMBN_273'),
+        cellFor(l, 'AMELY_179'),
+        cellFor(l, 'COL1A2_996'),
+        h('td', { class: 'small muted', text: other || '—' }),
         h('td', null, D.paperLink(r.source_id, data.papers[r.source_id], meta)));
     });
     box.appendChild(h('div', { class: 'tablewrap' }, h('table', null,

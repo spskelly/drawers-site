@@ -150,8 +150,9 @@
       if (openFirst) fill();
       gb.appendChild(det);
     });
+    var pCount = Object.keys(recs.reduce(function (o, r) { o[r.src] = 1; return o; }, {})).length;
     document.getElementById('lede').textContent = recs.length.toLocaleString('en-US') + ' records shown from ' +
-      Object.keys(recs.reduce(function (o, r) { o[r.src] = 1; return o; }, {})).length + ' papers (' + site.records.length.toLocaleString('en-US') + ' total across all trust labels).';
+      papersWord(pCount) + ' (' + site.records.length.toLocaleString('en-US') + ' total across all trust labels).';
   }
 
   if (!sslug) { D.fail(new Error('No site specified. Browse all sites at sites.html.')); return; }

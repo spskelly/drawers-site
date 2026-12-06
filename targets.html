@@ -76,36 +76,38 @@
       var saps = (c.own_sap_loci || []).join(', ');
       tb.appendChild(h('tr', null,
         h('td', { class: 'num', text: String(idx + 1) }),
-        h('td', null, siteNode, h('div', { class: 'small muted', text: (c.specimens || []).slice(0, 4).join(', ') })),
-        h('td', { class: 'nowrap', text: c.region || '' }),
+        h('td', null,
+          siteNode,
+          (c.specimens && c.specimens.length) ? h('div', { class: 'small muted', text: c.specimens.slice(0, 4).join(', ') }) : null,
+          (c.reasons && c.reasons.length) ? h('div', { class: 'small muted', text: 'Why: ' + c.reasons.join('; ') }) : null),
+        h('td', { class: 'small', text: c.region || '' }),
         h('td', { class: 'num' }, h('strong', { text: String(c.score) })),
         h('td', null, D.statusBadge(c.molecular_status)),
-        h('td', { class: 'nowrap', text: fmtAge(c) }),
+        h('td', { class: 'nowrap small', text: fmtAge(c) }),
         h('td', { class: 'small', text: mat }),
-        h('td', { class: 'small', text: taxa + (saps ? ' [' + saps + ']' : '') }),
-        h('td', { class: 'small muted', text: (c.reasons || []).join('; ') })));
+        h('td', { class: 'small', text: taxa + (saps ? ' [' + saps + ']' : '') })));
     });
     var box = document.getElementById('table');
     box.innerHTML = '';
     box.appendChild(h('div', { class: 'tablewrap' }, h('table', null,
-      h('thead', null, h('tr', null, ['#', 'Site & specimens', 'Region', 'Score', 'Molecular status', 'Date span', 'Elements (recs)', 'Own taxa / SAPs', 'Score breakdown'].map(function (t) { return h('th', { text: t }); }))),
+      h('thead', null, h('tr', null, ['#', 'Site, specimens & scoring criteria', 'Region', 'Score', 'Molecular status', 'Date span', 'Elements', 'Own taxa / SAPs'].map(function (t, i) { return h('th', { class: (i === 0 || i === 3) ? 'num' : null, text: t }); }))),
       tb)));
   }
 
   D.load('targets').then(function (d) {
     data = d;
     var cands = d.candidates || [];
-    var sampled = cands.filter(function (c) { return c.molecular_status === 'proteomics_sampled' || c.molecular_status === 'genome_reference_site'; }).length;
+    var sampled = cands.filter(function (c) { return c.molecular_status === 'proteomics_sampled_diagnostic' || c.molecular_status === 'genome_reference_site'; }).length;
     var unres = cands.filter(function (c) { return c.molecular_status === 'proteomics_sampled_unresolved'; }).length;
-    var adnaFail = cands.filter(function (c) { return c.molecular_status === 'aDNA_failed_or_negative'; }).length;
-    var unsamp = cands.filter(function (c) { return c.molecular_status === 'unsampled'; }).length;
+    var adnaFail = cands.filter(function (c) { return c.molecular_status === 'unsampled_adna_failed' || c.molecular_status === 'unsampled_confirmed_no_public_dataset'; }).length;
+    var unsamp = cands.filter(function (c) { return c.molecular_status === 'unsampled_in_corpus'; }).length;
     var sb = document.getElementById('stats');
     [
       [cands.length, 'East & SE Asian sites'],
-      [sampled, 'sampled / genome benchmarks'],
+      [sampled, 'diagnostic proteomics / genome'],
       [unres, 'proteomics sampled, unresolved'],
-      [adnaFail, 'aDNA failed / negative'],
-      [unsamp, 'unsampled candidates']
+      [adnaFail, 'aDNA failed / confirmed no data'],
+      [unsamp, 'unsampled in corpus']
     ].forEach(function (x) {
       sb.appendChild(h('div', { class: 'stat' }, h('b', { text: String(x[0]) }), h('span', { text: x[1] })));
     });
