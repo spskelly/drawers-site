@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paper - Drawers</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<noscript><div class="wrap"><p>This page needs JavaScript to show its data.</p></div></noscript>
+<main id="main"><div class="wrap">
+<p class="crumbs"><a href="index.html">Home</a> / <a href="papers.html">Papers</a></p>
+<h1 id="title">Paper</h1>
+<p class="muted" id="byline"></p>
+<div class="meta" id="links"></div>
+<div class="cols two" id="facts"></div>
+<h2>Records in page order</h2>
+<div class="bar">
+  <label for="flt">Filter</label>
+  <input class="text" id="flt" type="search" placeholder="word, specimen, taxon, number" autocomplete="off">
+  <label for="runSel">Run <select id="runSel"><option value="">All runs</option></select></label>
+</div>
+<div id="ok"></div>
+<h2>Not verified</h2>
+<p class="small muted">Rejected and unresolved records sit below the line, each with the judge's verdict and reason. They are kept so you can audit what the extraction tried.</p>
+<div id="bad"></div>
+</div></main>
+<script src="app.js"></script>
+<script>
+(function () {
+  var D = Drawers, h = D.h, pg, meta;
+  var id = D.param('id').replace(/[^a-z0-9_]/g, '');
+  D.chrome('papers', 'Paper');
+  function term(r, t) {
+    var s = ((r.attr || '') + ' ' + (r.val || '') + ' ' + (r.quote || '') + ' ' + (r.spec || '') + ' ' + (r.ta || '') + ' ' + (r.id || '')).toLowerCase();
+    return s.indexOf(t) >= 0;
+  }
+  function render() {
+    var t = document.getElementById('flt').value.trim().toLowerCase(), terms = t ? t.split(/\s+/) : [];
+    var runF = document.getElementById('runSel').value;
+    var recs = pg.records.filter(function (r) {
+      if (runF && r.run !== runF) return false;
+      return terms.every(function (x) { return term(r, x); });
+    });
+    var ok = recs.filter(function (r) { return D.isOk(r.trust); }), bad = recs.filter(function (r) { return !D.isOk(r.trust); });
+    var papers = {};
+    papers[id] = pg.bib;
+    var okBox = document.getElementById('ok'), badBox = document.getElementById('bad');
+    if (ok.length) D.more(ok, function (r) { return D.recCard(r, papers, meta, terms); }, okBox, 40);
+    else { okBox.innerHTML = ''; okBox.appendChild(h('p', { text: 'No verified record matches.' })); }
+    if (bad.length) D.more(bad, function (r) { return D.recCard(r, papers, meta, terms); }, badBox, 40);
+    else { badBox.innerHTML = ''; badBox.appendChild(h('p', { text: 'None.' })); }
+  }
+  if (!id) { D.fail(new Error('No paper id specified. Browse all papers at papers.html.')); return; }
+  Promise.all([D.load('papers/' + id), D.meta()]).then(function (a) {
+    pg = a[0]; meta = a[1];
+    var b = pg.bib;
+    var tt = document.getElementById('title');
+    tt.textContent = '';
+    tt.appendChild(D.titleNode(b.title || id, b.title_en));
+    document.title = D.plain(b.title || id).slice(0, 60) + ' - Drawers';
+    document.getElementById('byline').textContent = [D.authorsLine(b), b.year, b.venue].filter(Boolean).join(', ');
+    var links = document.getElementById('links');
+    links.appendChild(h('code', { text: id }));
+    if (b.doi) links.appendChild(h('a', { href: 'https://doi.org/' + b.doi, rel: 'noopener', text: 'Read the paper (DOI ' + b.doi + ')' }));
+    var okN = pg.records.filter(function (r) { return D.isOk(r.trust); }).length;
+    var facts = document.getElementById('facts');
+    facts.appendChild(h('div', { class: 'stat' }, h('b', { text: okN.toLocaleString('en-US') + ' of ' + pg.records.length.toLocaleString('en-US') }), h('span', { text: 'records verified' })));
+    var scr = h('div', { class: 'note' },
+      h('div', null, h('b', { text: 'Screening verdict: ' }), (b.relevance || 'unknown').replace(/_/g, ' ')),
+      b.relevance_evidence ? h('div', { text: 'Why: ' + b.relevance_evidence }) : null,
+      b.access_status ? h('div', { text: 'Access: ' + b.access_status }) : null,
+      pg.origins && pg.origins.length ? h('div', { text: 'Found via: ' + pg.origins.map(function (o) { return o.origin + (o.at ? ' (' + String(o.at).slice(0, 10) + ')' : ''); }).join(', ') }) : null);
+    facts.appendChild(scr);
+
+    var runs = {};
+    pg.records.forEach(function (r) { if (r.run) runs[r.run] = (runs[r.run] || 0) + 1; });
+    var runKeys = Object.keys(runs).sort();
+    var rsel = document.getElementById('runSel');
+    runKeys.forEach(function (rk) { rsel.appendChild(h('option', { value: rk, text: rk + ' (' + runs[rk] + ')' })); });
+    if (runs['sol61_v8'] && runKeys.length > 1) rsel.value = 'sol61_v8';
+
+    document.getElementById('flt').addEventListener('input', render);
+    rsel.addEventListener('change', render);
+    render();
+  }, D.fail);
+})();
+</script>
+</body>
+</html>

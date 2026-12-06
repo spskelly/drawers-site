@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Specimen - Drawers</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<noscript><div class="wrap"><p>This page needs JavaScript to show its data.</p></div></noscript>
+<main id="main"><div class="wrap">
+<p class="crumbs"><a href="index.html">Home</a> / <a href="specimens.html">Specimens</a></p>
+<h1 id="title">Specimen</h1>
+<p class="lede" id="lede"></p>
+<section class="summary" id="summary" aria-label="In short"></section>
+<div id="bar"></div>
+<h2>Age readings, paper by paper</h2>
+<p class="small muted">Each row of the chart is one paper. Different methods and samples are why numbers differ; the chart does not pick a winner.</p>
+<div id="timeline"></div>
+<div id="tlcard" class="tl-card" aria-live="polite"></div>
+<details class="tl-table"><summary>All dated readings (table)</summary>
+<div id="dating"></div>
+</details>
+<h2>Where papers report the same thing</h2>
+<p class="small muted">Attributes that two or more papers both report, so you can read their quotes next to each other.</p>
+<div id="shared"></div>
+<h2>Everything else</h2>
+<div id="rest"></div>
+</div></main>
+<script src="app.js"></script>
+<script src="timeline.js"></script>
+<script>
+(function () {
+  var D = Drawers, h = D.h, spec, meta;
+  var sslug = (D.param('s') || 'harbin-cranium').replace(/[^a-z0-9-]/g, '');
+  D.chrome('specimens', 'Specimen');
+  var CLAIM = {
+    taxonomic_assignment: 'Which species it is', comparison_affinity: 'Comparisons with other fossils',
+    morphological_description: 'Shape and anatomy', dating_interpretation: 'Dating, interpreted',
+    stratigraphy_provenance: 'Where it was found', methods_protocol: 'How it was studied',
+    population_history: 'Population history', preservation_taphonomy: 'Preservation', faunal_environment: 'Animals and environment',
+    other: 'Other claims', pending: 'Not yet classified'
+  };
+  function fmt(d) {
+    if (d.age_ka != null) return d.age_ka + ' ka' + (d.error_ka != null ? ' ± ' + d.error_ka : '');
+    if (d.low_ka != null && d.high_ka != null) return d.low_ka + ' to ' + d.high_ka + ' ka';
+    if (d.low_ka != null) return 'at least ' + d.low_ka + ' ka';
+    if (d.high_ka != null) return 'up to ' + d.high_ka + ' ka';
+    return '';
+  }
+  function papersWord(n) { return n + (n === 1 ? ' paper' : ' papers'); }
+  function summary() {
+    var s = spec.summary, box = document.getElementById('summary');
+    box.innerHTML = '';
+    if (!s) return;
+    var dl = h('dl');
+    function item(term, dd) { dl.appendChild(h('dt', { text: term })); dl.appendChild(dd); }
+    if (spec.sites && spec.sites.length) {
+      var sdd = h('dd', { class: 'chips' });
+      spec.sites.forEach(function (st) { sdd.appendChild(h('a', { class: 'chip', href: 'site.html?s=' + encodeURIComponent(st.slug), text: st.name })); });
+      item('Site(s)', sdd);
+    }
+    if (s.calls.length) {
+      var dd = h('dd');
+      s.calls.forEach(function (c, i) {
+        if (i) dd.appendChild(document.createTextNode('; '));
+        var ts = D.slug(c.taxon);
+        dd.appendChild(D.hasTaxon(meta, ts) ? h('a', { href: 'taxon.html?t=' + encodeURIComponent(ts), text: c.taxon }) : h('strong', { text: c.taxon }));
+        dd.appendChild(document.createTextNode(' in ' + papersWord(c.papers) + (c.tentative ? ' (' + c.tentative + ' only tentatively)' : '')));
+      });
+      item('What papers call it', dd);
+    }
+    if (s.age) {
+      var span = s.age.low_ka === s.age.high_ka ? s.age.low_ka + ' thousand years' : s.age.low_ka + ' to ' + s.age.high_ka + ' thousand years';
+      var mid = s.age.low_ka === s.age.high_ka ? '' : ' (middle reading about ' + Math.round(s.age.mid_ka) + ')';
+      item('How old', h('dd', { text: span + mid + ', from ' + s.age.readings + ' trusted readings in ' + papersWord(s.age.papers) + '.' }));
+    }
+    s.measures.forEach(function (m) {
+      var dd = h('dd');
+      dd.appendChild(h('a', { href: 'measure.html?c=' + m.slug, text: m.med.toLocaleString('en-US') + (m.unit ? ' ' + m.unit : '') }));
+      dd.appendChild(document.createTextNode(' (middle of ' + papersWord(m.papers) + '), #' + m.rank + ' of ' + m.of + ' specimens'));
+      item(m.name, dd);
+    });
+    item('Evidence', h('dd', { text: s.trusted.toLocaleString('en-US') + ' trusted records from ' + papersWord(s.trusted_papers) + ' (' + s.records.toLocaleString('en-US') + ' records from ' + papersWord(s.papers) + ' in all).' }));
+    box.appendChild(h('h2', { text: 'In short' }));
+    box.appendChild(dl);
+    box.appendChild(h('p', { class: 'small muted', text: 'Counted from trusted records only. Each paper counts once per answer; quotes are below.' }));
+  }
+  function shown(r) { return D.showAll() || D.isOk(r.trust); }
+  function render() {
+    var recs = spec.records.filter(shown), all = D.showAll();
+    var rows = (spec.dating || []).filter(function (d) { return all || d.trusted === 1; });
+    D.timeline(spec, meta, document.getElementById('timeline'), document.getElementById('tlcard'));
+    var dbox = document.getElementById('dating');
+    dbox.innerHTML = '';
+    if (!rows.length) dbox.appendChild(h('p', { text: 'No trusted age readings.' }));
+    else {
+      var tb = h('tbody');
+      rows.forEach(function (d) {
+        var p = spec.papers[d.source_id];
+        tb.appendChild(h('tr', null,
+          h('td', { class: 'num', text: fmt(d) || '(no number)' }),
+          h('td', { text: d.method_code || '' }),
+          h('td', { text: d.material || '' }),
+          h('td', { text: d.raw_value ? '“' + D.plain(d.raw_value) + '”' : '' }),
+          h('td', null, D.paperLink(d.source_id, p, meta)),
+          h('td', { class: 'num', text: d.page != null ? 'p. ' + d.page : '' }),
+          h('td', null, h('span', { class: 'badge b-' + (d.trust_label || 'unresolved'), text: (D.TRUST[d.trust_label] || [d.trust_label])[0] }))));
+      });
+      dbox.appendChild(h('div', { class: 'tablewrap' }, h('table', null,
+        h('thead', null, h('tr', null, ['Age', 'Method', 'Dated', 'As printed', 'Paper', 'Page', 'Trust'].map(function (t) { return h('th', { text: t }); }))), tb)));
+    }
+    var byAttr = {};
+    recs.forEach(function (r) { var k = D.plain(r.attr).toLowerCase(); (byAttr[k] = byAttr[k] || []).push(r); });
+    var shared = [], rest = [];
+    Object.keys(byAttr).sort().forEach(function (k) {
+      var papers = {};
+      byAttr[k].forEach(function (r) { papers[r.src] = 1; });
+      (Object.keys(papers).length > 1 ? shared : rest).push(k);
+    });
+    var sb = document.getElementById('shared');
+    sb.innerHTML = '';
+    if (!shared.length) sb.appendChild(h('p', { text: 'No attribute is reported by two papers in the visible records.' }));
+    shared.forEach(function (k) {
+      var list = byAttr[k].slice().sort(function (a, b) { return a.src < b.src ? -1 : a.src > b.src ? 1 : (a.page || 0) - (b.page || 0); });
+      var n = Object.keys(list.reduce(function (o, r) { o[r.src] = 1; return o; }, {})).length;
+      sb.appendChild(h('h3', { text: k + ' (' + n + ' papers)' }));
+      list.forEach(function (r) { sb.appendChild(D.recCard(r, spec.papers, meta)); });
+    });
+    var rb = document.getElementById('rest');
+    rb.innerHTML = '';
+    var groups = {};
+    rest.forEach(function (k) {
+      byAttr[k].forEach(function (r) {
+        var g = CLAIM[r.claim] || 'Measurements and other facts';
+        (groups[g] = groups[g] || []).push(r);
+      });
+    });
+    var names = Object.keys(groups).sort(function (a, b) { return groups[b].length - groups[a].length; });
+    if (!names.length) rb.appendChild(h('p', { text: 'Nothing else in the visible records.' }));
+    names.forEach(function (g) {
+      var list = groups[g].sort(function (a, b) { return a.src < b.src ? -1 : a.src > b.src ? 1 : (a.page || 0) - (b.page || 0); });
+      var det = h('details', null, h('summary', { text: g + ' (' + list.length + ')' }));
+      var box = h('div');
+      det.appendChild(box);
+      var done = false;
+      det.addEventListener('toggle', function () {
+        if (det.open && !done) { done = true; D.more(list, function (r) { return D.recCard(r, spec.papers, meta); }, box, 25); }
+      });
+      rb.appendChild(det);
+    });
+    document.getElementById('lede').textContent = recs.length.toLocaleString('en-US') + ' records shown from ' +
+      Object.keys(recs.reduce(function (o, r) { o[r.src] = 1; return o; }, {})).length + ' papers (' + spec.records.length.toLocaleString('en-US') + ' in total).';
+  }
+  Promise.all([D.load('specimens/' + sslug), D.meta()]).then(function (a) {
+    spec = a[0]; meta = a[1];
+    document.getElementById('title').textContent = spec.name;
+    document.title = spec.name + ' - Drawers';
+    document.getElementById('bar').appendChild(D.trustBar(render));
+    summary();
+    render();
+  }, D.fail);
+})();
+</script>
+</body>
+</html>

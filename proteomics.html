@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proteomics SAP Matrix - Drawers</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<noscript><div class="wrap"><p>This page needs JavaScript to load its data.</p></div></noscript>
+<main id="main"><div class="wrap">
+<p class="crumbs"><a href="index.html">Home</a> / Proteomics SAP Matrix</p>
+<h1>East &amp; Southeast Asian Palaeoproteomics SAP Matrix</h1>
+<p class="lede">Trusted single amino acid polymorphism (SAP) calls extracted from <code>sol61_v8</code> across enamel (<code>AMBN</code>, <code>AMELY</code>, <code>ENAM</code>) and collagen/dentine (<code>COL1A2</code>) loci, separated by whether the paper measured the specimen itself (<code>this_paper</code>) or cited another study. Every call links back to its source paper and page.</p>
+
+<div class="stats" id="stats"></div>
+
+<h2>Diagnostic 4-locus summary (<code>this_paper</code> calls only)</h2>
+<p class="small muted">One row per fossil/source reporting new primary SAP calls. Key loci: <code>AMBN 253</code> (A vs. G), <code>AMBN 273</code> (M vs. V), <code>AMELY 179</code> (M vs. L), <code>COL1A2 996</code> (R vs. K).</p>
+<div id="summary-table"></div>
+
+<h2>All trusted SAP calls</h2>
+<div class="bar">
+  <label><input type="checkbox" id="ownOnly" checked> Primary calls only (<code>this_paper</code>)</label>
+  <label for="prot">Protein <select id="prot"><option value="">All proteins</option></select></label>
+  <label for="q">Filter <input class="text" id="q" type="search" placeholder="site, specimen, allele, paper" autocomplete="off"></label>
+</div>
+<p class="small muted" id="sap-count"></p>
+<div id="sap-table"></div>
+
+<h2>Molecular sampling events (proteomics &amp; aDNA)</h2>
+<div class="bar">
+  <label for="mod">Modality <select id="mod"><option value="">All</option><option value="proteomics">Proteomics</option><option value="aDNA">aDNA</option></select></label>
+  <label for="eq">Filter <input class="text" id="eq" type="search" placeholder="site, outcome, specimen" autocomplete="off"></label>
+</div>
+<p class="small muted" id="ev-count"></p>
+<div id="ev-table"></div>
+</div></main>
+<script src="app.js"></script>
+<script>
+(function () {
+  var D = Drawers, h = D.h, data, meta;
+  D.chrome('proteomics', 'Proteomics SAP Matrix');
+
+  function siteCell(name, sslug) {
+    if (!name) return h('span', { class: 'muted', text: '—' });
+    return sslug ? h('a', { href: 'site.html?s=' + encodeURIComponent(sslug), text: name }) : h('span', { text: name });
+  }
+  function lociText(loci) {
+    var keys = Object.keys(loci || {}).sort();
+    return keys.map(function (k) {
+      var v = loci[k];
+      return k + ': ' + (Array.isArray(v) ? v.join('/') : String(v));
+    }).join('; ');
+  }
+
+  function renderSummary() {
+    var box = document.getElementById('summary-table');
+    box.innerHTML = '';
+    var rows = (data.summary_own || []).map(function (r) {
+      var l = r.loci || {};
+      function getL(k) {
+        var v = l[k];
+        if (!v) return '—';
+        return Array.isArray(v) ? v.join(', ') : String(v);
+      }
+      var other = Object.keys(l).filter(function (k) {
+        return ['AMBN 253', 'AMBN 273', 'AMELY 179', 'COL1A2 996'].indexOf(k) < 0;
+      }).map(function (k) { return k + ': ' + (Array.isArray(l[k]) ? l[k].join('/') : l[k]); }).join('; ');
+      return h('tr', null,
+        h('td', null, siteCell(r.site, r.site_slug)),
+        h('td', { text: r.specimen || r.subject || '—' }),
+        h('td', { class: 'nowrap' }, h('code', { text: getL('AMBN 253') })),
+        h('td', { class: 'nowrap' }, h('code', { text: getL('AMBN 273') })),
+        h('td', { class: 'nowrap' }, h('code', { text: getL('AMELY 179') })),
+        h('td', { class: 'nowrap' }, h('code', { text: getL('COL1A2 996') })),
+        h('td', { class: 'small muted', text: other || '' }),
+        h('td', null, D.paperLink(r.source_id, data.papers[r.source_id], meta)));
+    });
+    box.appendChild(h('div', { class: 'tablewrap' }, h('table', null,
+      h('thead', null, h('tr', null, ['Site', 'Specimen / Subject', 'AMBN 253', 'AMBN 273', 'AMELY 179', 'COL1A2 996', 'Other loci', 'Source paper'].map(function (t) { return h('th', { text: t }); }))),
+      h('tbody', null, rows))));
+  }
+
+  function renderSaps() {
+    var ownOnly = document.getElementById('ownOnly').checked;
+    var prot = document.getElementById('prot').value;
+    var q = document.getElementById('q').value.trim().toLowerCase();
+    var list = (data.saps || []).filter(function (r) {
+      if (ownOnly && r.origin !== 'this_paper') return false;
+      if (prot && r.protein !== prot) return false;
+      if (q) {
+        var s = [r.protein, r.position, r.allele, r.site, r.specimen, r.subject, r.source_id, r.raw_value].join(' ').toLowerCase();
+        if (s.indexOf(q) < 0) return false;
+      }
+      return true;
+    });
+    document.getElementById('sap-count').textContent = 'Showing ' + list.length + ' of ' + data.saps.length + ' SAP calls.';
+    var tb = h('tbody');
+    list.forEach(function (r) {
+      var sup = [];
+      if (r.peptides != null) sup.push(r.peptides + ' pep');
+      if (r.psms != null) sup.push(r.psms + ' PSM');
+      tb.appendChild(h('tr', null,
+        h('td', { class: 'nowrap' }, h('code', { text: (r.protein || '') + (r.position ? ' ' + r.position : '') })),
+        h('td', { class: 'nowrap' }, h('strong', { text: r.allele || '' })),
+        h('td', { class: 'nowrap small', text: sup.join(', ') || '—' }),
+        h('td', null, siteCell(r.site, r.site_slug)),
+        h('td', { text: r.specimen || r.subject || '' }),
+        h('td', null, h('span', { class: 'badge ' + (r.origin === 'this_paper' ? 'b-ok' : 'b-neutral'), text: r.origin || '' })),
+        h('td', null, D.paperLink(r.source_id, data.papers[r.source_id], meta)),
+        h('td', { class: 'num', text: r.page != null ? 'p. ' + r.page : '' })));
+    });
+    var box = document.getElementById('sap-table');
+    box.innerHTML = '';
+    box.appendChild(h('div', { class: 'tablewrap' }, h('table', null,
+      h('thead', null, h('tr', null, ['Locus', 'Allele', 'Support', 'Site', 'Specimen / Subject', 'Origin', 'Paper', 'Page'].map(function (t) { return h('th', { text: t }); }))),
+      tb)));
+  }
+
+  function renderEvents() {
+    var mod = document.getElementById('mod').value;
+    var q = document.getElementById('eq').value.trim().toLowerCase();
+    var list = (data.sampling_events || []).filter(function (r) {
+      if (mod && r.modality !== mod) return false;
+      if (q) {
+        var s = [r.modality, r.outcome, r.site, r.specimen, r.subject, r.value, r.attribute, r.source_id].join(' ').toLowerCase();
+        if (s.indexOf(q) < 0) return false;
+      }
+      return true;
+    });
+    document.getElementById('ev-count').textContent = 'Showing ' + list.length + ' of ' + data.sampling_events.length + ' molecular sampling events.';
+    var tb = h('tbody');
+    list.forEach(function (r) {
+      tb.appendChild(h('tr', null,
+        h('td', null, h('span', { class: 'badge ' + (r.modality === 'proteomics' ? 'b-ok' : 'b-unr'), text: r.modality || '' })),
+        h('td', { text: r.outcome || '' }),
+        h('td', null, siteCell(r.site, r.site_slug)),
+        h('td', { text: r.specimen || r.subject || '' }),
+        h('td', { class: 'small', text: D.plain(r.value || r.attribute || '') }),
+        h('td', null, D.paperLink(r.source_id, data.papers[r.source_id], meta)),
+        h('td', { class: 'num', text: r.page != null ? 'p. ' + r.page : '' })));
+    });
+    var box = document.getElementById('ev-table');
+    box.innerHTML = '';
+    box.appendChild(h('div', { class: 'tablewrap' }, h('table', null,
+      h('thead', null, h('tr', null, ['Modality', 'Outcome', 'Site', 'Specimen / Subject', 'Extracted claim', 'Paper', 'Page'].map(function (t) { return h('th', { text: t }); }))),
+      tb)));
+  }
+
+  Promise.all([D.load('proteomics'), D.meta()]).then(function (a) {
+    data = a[0]; meta = a[1];
+    var sb = document.getElementById('stats');
+    [
+      [data.sap_count, 'total trusted SAP calls'],
+      [data.own_sap_count, 'primary calls (this_paper)'],
+      [(data.summary_own || []).length, 'primary fossil/source rows'],
+      [data.sampling_event_count, 'molecular sampling events']
+    ].forEach(function (x) {
+      sb.appendChild(h('div', { class: 'stat' }, h('b', { text: String(x[0]) }), h('span', { text: x[1] })));
+    });
+    var prots = {};
+    (data.saps || []).forEach(function (r) { if (r.protein) prots[r.protein] = 1; });
+    var sel = document.getElementById('prot');
+    Object.keys(prots).sort().forEach(function (p) { sel.appendChild(h('option', { value: p, text: p })); });
+
+    ['ownOnly', 'prot', 'q'].forEach(function (id) {
+      document.getElementById(id).addEventListener(id === 'q' ? 'input' : 'change', renderSaps);
+    });
+    ['mod', 'eq'].forEach(function (id) {
+      document.getElementById(id).addEventListener(id === 'eq' ? 'input' : 'change', renderEvents);
+    });
+    renderSummary();
+    renderSaps();
+    renderEvents();
+  }, D.fail);
+})();
+</script>
+</body>
+</html>

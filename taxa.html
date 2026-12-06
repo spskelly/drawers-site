@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taxa - Drawers</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<noscript><div class="wrap"><p>This page needs JavaScript to load the taxon list.</p></div></noscript>
+<main id="main"><div class="wrap">
+<p class="crumbs"><a href="index.html">Home</a> / Taxa</p>
+<h1>Assigned Taxa</h1>
+<p class="lede">Every taxon that papers assign specimens or samples to across the public export. <b>Firm</b> calls are stated plainly; <b>tentative</b> calls carry a hedge ("probably", "may be") and are counted separately.</p>
+<div id="list"></div>
+</div></main>
+<script src="app.js"></script>
+<script>
+(function () {
+  var D = Drawers, h = D.h;
+  D.chrome('taxa', 'Taxa');
+  D.load('taxa').then(function (d) {
+    var rows = (d.taxa || []).map(function (t) {
+      return h('tr', null,
+        h('td', null, h('a', { href: 'taxon.html?t=' + encodeURIComponent(t.slug) }, h('strong', { text: t.name }))),
+        h('td', { class: 'num', text: String(t.firm) }),
+        h('td', { class: 'num', text: String(t.tentative) }),
+        h('td', { class: 'num', text: String(t.rejected) }),
+        h('td', { class: 'num', text: String(t.papers) }),
+        h('td', { class: 'num', text: t.records.toLocaleString('en-US') }));
+    });
+    document.getElementById('list').appendChild(h('div', { class: 'tablewrap' }, h('table', null,
+      h('thead', null, h('tr', null, ['Taxon', 'Firm', 'Tentative', 'Rejected', 'Papers', 'Total records'].map(function (x, i) { return h('th', { class: i ? 'num' : null, text: x }); }))),
+      h('tbody', null, rows))));
+  }, D.fail);
+})();
+</script>
+</body>
+</html>

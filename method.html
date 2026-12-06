@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Method & Data - Drawers</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<noscript><div class="wrap"><p>This page needs JavaScript to load export details.</p></div></noscript>
+<main id="main"><div class="wrap">
+<p class="crumbs"><a href="index.html">Home</a> / Method &amp; Data</p>
+<h1>How Drawers Is Built &amp; How to Download the Data</h1>
+<p class="lede">A reader should be able to start from any paper, site, specimen, taxon, or proteomics locus, reach every extracted record about it, read the exact quote and page number, and judge the claim without trusting the project.</p>
+
+<div class="callout" id="download">
+  <h2 style="margin-top:0">Download the full public SQLite database</h2>
+  <p>The entire allowlisted public database (<code>drawers_public.sqlite.gz</code> + <code>manifest.json</code>, covering all 130,224 records, 23,270 screened sources, measurements, dates, trait matrices, and FTS5 search index) is hosted as a compressed GitHub Release asset.</p>
+  <p id="dl-links"><a class="btn primary" id="rel-btn" href="https://github.com/spskelly/drawers-site/releases/latest" rel="noopener">Download latest release (drawers_public.sqlite.gz)</a></p>
+  <pre><code># Decompress and query locally with sqlite3 or Python:
+gzip -d drawers_public.sqlite.gz
+sqlite3 drawers_public.sqlite "SELECT site, count(*) FROM record_view_shown WHERE site IS NOT NULL GROUP BY 1 ORDER BY 2 DESC LIMIT 15;"</code></pre>
+</div>
+
+<h2>From paper to record</h2>
+<ol class="plain">
+  <li><b>Find and screen.</b> Papers are collected from open scholarly indexes and screened for relevance to East and Southeast Asian fossil humans. Screening verdicts and reasons are preserved in the export.</li>
+  <li><b>Extract.</b> A language model reads each in-scope paper and writes one structured record per fact: attribute, value as printed, unit, page number, and exact verbatim quote.</li>
+  <li><b>Judge.</b> An independent second pass checks every record against its verbatim quote, marking it <code>verified</code>, <code>verified_repaired</code>, <code>rejected</code>, or <code>unresolved</code>. Rejected records are never silently deleted.</li>
+  <li><b>Normalize.</b> Deterministic mapping and derivation passes link printed strings to canonical sites, specimens, taxa, ages in ka, and standardized measurement columns while keeping the printed value intact.</li>
+  <li><b>Publish via allowlist.</b> Only allowlisted tables and columns leave the private database. Full PDFs, page images, page text, and abstracts are never redistributed—only short verbatim quotes with page numbers and DOI links.</li>
+</ol>
+
+<h2>What the trust labels mean</h2>
+<div class="legend">
+  <div><span class="badge b-verified">verified</span><span>The judge found the quote supports the extracted value.</span></div>
+  <div><span class="badge b-verified_repaired">verified, repaired</span><span>The judge repaired the value first; the judge note shows what changed.</span></div>
+  <div><span class="badge b-verified_ruling">verified, ruling</span><span>A recorded deterministic ruling settled it (for example a swapped table column fixed by rule).</span></div>
+  <div><span class="badge b-unresolved">unresolved</span><span>The judge was unsure, trust was withheld, or the record has not been judged yet.</span></div>
+  <div><span class="badge b-rejected">rejected</span><span>The judge found the quote does not support the value. Hidden by default; shown behind the toggle so you can audit extraction errors.</span></div>
+  <div><span class="badge b-tentative">tentative</span><span>The source paper hedges the taxonomic assignment ("probably", "may be"). Counted separately from firm assignments.</span></div>
+</div>
+
+<h2>Where papers disagree</h2>
+<p>Two papers frequently report different ages, measurements, or species assignments for the same fossil. Drawers displays both readings with their quotes and never averages conflicting determinations or picks a winner.</p>
+
+<h2>Chinese-language sources</h2>
+<p>Some papers are published in Chinese. Titles display an English gloss when one is present in the export; records in Chinese without an export gloss are labelled plainly rather than given an unverified translation.</p>
+
+<h2>Current export &amp; citation</h2>
+<ul class="plain" id="facts"><li>Loading export metadata...</li></ul>
+<p id="cite" class="small muted"></p>
+</div></main>
+<script src="app.js"></script>
+<script>
+Drawers.chrome('method', 'Method & Data');
+Drawers.meta().then(function (m) {
+  var h = Drawers.h, t = m.by_trust || {}, n = function (x) { return (x || 0).toLocaleString('en-US'); };
+  if (m.release_url) document.getElementById('rel-btn').setAttribute('href', m.release_url);
+  var items = [
+    n(m.records) + ' total records (' + n(m.sol61_records) + ' in sol61_v8) from ' + n(m.papers_with_records) + ' extracted papers, out of ' + n(m.sources) + ' screened sources (' + n(m.in_scope) + ' in scope).',
+    'By trust: ' + ['verified', 'verified_repaired', 'verified_ruling', 'unresolved', 'rejected'].map(function (k) { return n(t[k]) + ' ' + k.replace(/_/g, ' '); }).join(', ') + '.',
+    'Registry entities on this site: ' + n(m.counts.papers) + ' papers, ' + n(m.counts.sites) + ' sites (' + n(m.counts.target_sites) + ' ranked Asian targets), ' + n(m.counts.specimens) + ' specimens, ' + n(m.counts.taxa) + ' taxa, ' + n(m.counts.measures) + ' measurement charts, ' + n(m.counts.sap_calls) + ' proteomics SAP calls.',
+    'Export date: ' + m.export_date + ' · drawers commit: ' + m.commit + '.',
+    'Licenses: data ' + m.data_license + ', code ' + m.code_license + '.'
+  ];
+  var ul = document.getElementById('facts');
+  ul.innerHTML = '';
+  items.forEach(function (i) { ul.appendChild(h('li', { text: i })); });
+  document.getElementById('cite').textContent = 'Citation: ' + m.citation;
+}, Drawers.fail);
+</script>
+</body>
+</html>

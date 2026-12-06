@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taxon - Drawers</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<noscript><div class="wrap"><p>This page needs JavaScript to show its data.</p></div></noscript>
+<main id="main"><div class="wrap">
+<p class="crumbs"><a href="index.html">Home</a> / <a href="taxa.html">Taxa</a></p>
+<h1 id="title">Taxon</h1>
+<p class="lede">Records where a paper assigns a specimen or sample to this taxon. <b>Firm</b> means the paper says so plainly. <b>Tentative</b> means the paper hedges ("probably", "may be"); a hedge is never filed as a plain statement.</p>
+<div class="big-counts" id="counts"></div>
+<h2>By paper</h2>
+<div id="per"></div>
+<h2>The records</h2>
+<div id="bar"></div>
+<div class="bar"><label for="kind">Show</label>
+  <select id="kind"><option value="all">firm and tentative</option><option value="firm">firm only</option><option value="tentative">tentative only</option></select></div>
+<div id="recs"></div>
+</div></main>
+<script src="app.js"></script>
+<script>
+(function () {
+  var D = Drawers, h = D.h, tx, meta;
+  var tslug = D.param('t').replace(/[^a-z0-9-]/g, '') || 'denisovan';
+  D.chrome('taxa', 'Taxon');
+  function render() {
+    var kind = document.getElementById('kind').value, all = D.showAll();
+    var list = tx.records.filter(function (r) {
+      if (!all && !D.isOk(r.trust)) return false;
+      if (kind === 'firm') return r.hedge !== 'tentative';
+      if (kind === 'tentative') return r.hedge === 'tentative';
+      return true;
+    });
+    var box = document.getElementById('recs');
+    box.innerHTML = '';
+    box.appendChild(h('p', { class: 'muted', text: list.length.toLocaleString('en-US') + ' records shown.' }));
+    var inner = h('div');
+    box.appendChild(inner);
+    D.more(list, function (r) { return D.recCard(r, tx.papers, meta); }, inner, 25);
+  }
+  Promise.all([D.load('taxa/' + tslug), D.meta()]).then(function (a) {
+    tx = a[0]; meta = a[1];
+    document.getElementById('title').textContent = tx.name;
+    document.title = tx.name + ' - Drawers';
+    var c = tx.counts, box = document.getElementById('counts');
+    [['firm', c.firm, 'firm assignments'], ['tent', c.tentative, 'tentative assignments'], ['rej', c.rejected, 'rejected (not counted above)']].forEach(function (x) {
+      box.appendChild(h('div', { class: 'stat ' + x[0] }, h('b', { text: String(x[1]) }), h('span', { text: x[2] })));
+    });
+    var rows = Object.keys(tx.per_paper).sort(function (a, b) {
+      var x = tx.per_paper[a], y = tx.per_paper[b];
+      return (y.firm + y.tentative) - (x.firm + x.tentative) || (a < b ? -1 : 1);
+    }).map(function (sid) {
+      var p = tx.per_paper[sid];
+      return h('tr', null, h('td', null, D.paperLink(sid, tx.papers[sid], meta)), h('td', { class: 'num', text: String(p.firm) }),
+        h('td', { class: 'num', text: String(p.tentative) }), h('td', { class: 'num', text: String(p.rejected) }));
+    });
+    document.getElementById('per').appendChild(h('div', { class: 'tablewrap' }, h('table', null,
+      h('thead', null, h('tr', null, h('th', { text: 'Paper' }), h('th', { class: 'num', text: 'Firm' }), h('th', { class: 'num', text: 'Tentative' }), h('th', { class: 'num', text: 'Rejected' }))),
+      h('tbody', null, rows))));
+    document.getElementById('bar').appendChild(D.trustBar(render));
+    document.getElementById('kind').addEventListener('change', render);
+    render();
+  }, D.fail);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>South China Synthesis - Drawers</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<noscript><div class="wrap"><p>This page needs JavaScript to load its content.</p></div></noscript>
+<main id="main"><div class="wrap">
+<p class="crumbs"><a href="index.html">Home</a> / Research Synthesis</p>
+<div class="callout">
+  <strong>Interactive companions:</strong>
+  <a href="proteomics.html">Proteomics SAP Matrix</a> ·
+  <a href="targets.html">Ranked Proteomics Targets (61 sites)</a> ·
+  <a href="paper.html?id=xing_2026_f24e23fa">Xing et al. 2026</a> ·
+  <a href="paper.html?id=patramanis_2026_8cd37535">Patramanis et al. 2026</a> ·
+  <a href="paper.html?id=ruan_2026_eb1a6490_s1">Ruan et al. 2026 SI</a>
+</div>
+<article class="prose" id="essay"><p class="muted">Loading synthesis...</p></article>
+</div></main>
+<script src="app.js"></script>
+<script>
+Drawers.chrome('synthesis', 'South China Synthesis');
+Drawers.load('synthesis').then(function (s) {
+  var box = document.getElementById('essay');
+  box.innerHTML = s.html || '<p>Synthesis essay is not available in this build.</p>';
+}, Drawers.fail);
+</script>
+</body>
+</html>

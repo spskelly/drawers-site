@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sites - Drawers</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<noscript><div class="wrap"><p>This page needs JavaScript to load the site list.</p></div></noscript>
+<main id="main"><div class="wrap">
+<p class="crumbs"><a href="index.html">Home</a> / Sites</p>
+<h1>Canonical Fossil Sites</h1>
+<p class="lede">All canonical sites in the public export, including the 61 East and Southeast Asian sites scored in the <a href="targets.html">Proteomics Target List</a>. Open any site to inspect its dates, specimens, taxon calls, and source quotes.</p>
+
+<div class="bar">
+  <label for="q">Filter <input class="text" id="q" type="search" placeholder="site name, region, specimen, taxon" autocomplete="off"></label>
+  <label for="reg">Region <select id="reg"><option value="">All regions</option></select></label>
+  <label for="sort">Sort <select id="sort">
+    <option value="recs">Records (most first)</option>
+    <option value="score">Proteomics target score</option>
+    <option value="papers">Papers (most first)</option>
+    <option value="name">Site name (A → Z)</option>
+  </select></label>
+</div>
+<p class="small muted" id="count"></p>
+<div id="list"></div>
+</div></main>
+<script src="app.js"></script>
+<script>
+(function () {
+  var D = Drawers, h = D.h, sites = [];
+  D.chrome('sites', 'Sites');
+
+  function fmtAge(s) {
+    if (s.min_ka == null && s.max_ka == null) return '—';
+    if (s.min_ka === s.max_ka) return s.min_ka + ' ka';
+    return (s.min_ka != null ? s.min_ka : '?') + '–' + (s.max_ka != null ? s.max_ka : '?') + ' ka';
+  }
+
+  function render() {
+    var q = document.getElementById('q').value.trim().toLowerCase();
+    var reg = document.getElementById('reg').value;
+    var sort = document.getElementById('sort').value;
+    var list = sites.filter(function (s) {
+      if (reg && (s.region || 'Other / Global') !== reg) return false;
+      if (q) {
+        var hay = [s.name, s.region, s.molecular_status, (s.specimens || []).join(' '), (s.calls || []).map(function (c) { return c.taxon; }).join(' ')].join(' ').toLowerCase();
+        if (hay.indexOf(q) < 0) return false;
+      }
+      return true;
+    }).slice();
+    list.sort(function (a, b) {
+      if (sort === 'score') return (b.target_score == null ? -1 : b.target_score) - (a.target_score == null ? -1 : a.target_score) || b.records - a.records;
+      if (sort === 'papers') return b.papers - a.papers || b.records - a.records;
+      if (sort === 'name') return a.name.localeCompare(b.name);
+      return b.records - a.records || a.name.localeCompare(b.name);
+    });
+    document.getElementById('count').textContent = 'Showing ' + list.length + ' of ' + sites.length + ' canonical sites.';
+    var tb = h('tbody');
+    list.forEach(function (s) {
+      var callsTxt = (s.calls || []).map(function (c) { return c.taxon + ' (' + c.papers + ')'; }).join(', ') || '—';
+      tb.appendChild(h('tr', null,
+        h('td', null,
+          h('a', { href: 'site.html?s=' + encodeURIComponent(s.slug) }, h('strong', { text: s.name })),
+          s.specimens && s.specimens.length ? h('div', { class: 'small muted', text: s.specimens.join(', ') }) : null),
+        h('td', { class: 'nowrap small', text: s.region || 'Other / Global' }),
+        h('td', null, s.molecular_status ? D.statusBadge(s.molecular_status) : h('span', { class: 'muted small', text: '—' })),
+        h('td', { class: 'nowrap small', text: fmtAge(s) }),
+        h('td', { class: 'small', text: callsTxt }),
+        h('td', { class: 'num', text: String(s.papers) }),
+        h('td', { class: 'num', text: s.records.toLocaleString('en-US') })));
+    });
+    var box = document.getElementById('list');
+    box.innerHTML = '';
+    box.appendChild(h('div', { class: 'tablewrap' }, h('table', null,
+      h('thead', null, h('tr', null, ['Site & specimens', 'Region', 'Molecular status', 'Date span', 'Top taxon calls', 'Papers', 'Records'].map(function (t, i) { return h('th', { class: i >= 5 ? 'num' : null, text: t }); }))),
+      tb)));
+  }
+
+  D.load('sites').then(function (d) {
+    sites = d.sites || [];
+    var regs = {};
+    sites.forEach(function (s) { regs[s.region || 'Other / Global'] = 1; });
+    var rsel = document.getElementById('reg');
+    Object.keys(regs).sort().forEach(function (r) { rsel.appendChild(h('option', { value: r, text: r })); });
+    document.getElementById('q').addEventListener('input', render);
+    rsel.addEventListener('change', render);
+    document.getElementById('sort').addEventListener('change', render);
+    render();
+  }, D.fail);
+})();
+</script>
+</body>
+</html>

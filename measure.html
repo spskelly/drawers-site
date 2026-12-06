@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Measurements - Drawers</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<noscript><div class="wrap"><p>This page needs JavaScript to show its data.</p></div></noscript>
+<main id="main"><div class="wrap">
+<p class="crumbs"><a href="index.html">Home</a> / Measurements</p>
+<h1 id="title">Measurement</h1>
+<div id="tabs" class="ms-tabs" role="navigation" aria-label="Measurements"></div>
+<p class="lede" id="lede"></p>
+<div id="bar"></div>
+<p class="small muted" id="caption"></p>
+<div id="chart"></div>
+<div id="mcard" class="tl-card" aria-live="polite"></div>
+<div id="skipped"></div>
+<details class="tl-table"><summary>All readings (table)</summary>
+<div id="table"></div>
+</details>
+</div></main>
+<script src="app.js"></script>
+<script src="measure.js"></script>
+<script>
+(function () {
+  var D = Drawers, h = D.h, f, meta;
+  var mslug = (D.param('c') || 'm38').toLowerCase().replace(/[^a-z0-9-]/g, '');
+  D.chrome('measure', 'Measurements');
+  function render() {
+    var col = f.column, all = D.showAll();
+    var vis = function (t) { return all || t === 1; };
+    var rowsShown = f.rows.filter(function (r) { return r.marks.some(function (g) { return vis(g.trusted); }); });
+    var papers = {};
+    rowsShown.forEach(function (r) { r.marks.forEach(function (g) { if (vis(g.trusted)) papers[g.src] = 1; }); });
+    document.getElementById('lede').textContent = rowsShown.length + ' specimens, ' + Object.keys(papers).length +
+      ' papers, in ' + col.unit + '. Column code: ' + col.code + ' (“' + col.name + '”).';
+    document.getElementById('caption').textContent = 'Each row is one specimen and each mark is one paper’s reading in ' + col.unit +
+      '. Ordered smallest to largest by median reading shown. Tinted rows are specimens assigned to Denisovan or Homo longi by at least one paper.';
+    Measure.draw(f, meta, document.getElementById('chart'), document.getElementById('mcard'), vis);
+    Measure.skipped(f, meta, document.getElementById('skipped'), vis);
+    Measure.table(f, meta, document.getElementById('table'), vis);
+  }
+  Promise.all([D.load('measures/' + mslug), D.meta()]).then(function (a) {
+    f = a[0]; meta = a[1];
+    document.getElementById('title').textContent = f.column.name;
+    document.title = f.column.name + ' - Drawers';
+    var tabs = document.getElementById('tabs');
+    (meta.measures || []).forEach(function (m) {
+      tabs.appendChild(h('a', { href: 'measure.html?c=' + m.slug, 'aria-current': m.slug === mslug ? 'page' : null, text: m.code + ': ' + m.name }));
+    });
+    document.getElementById('bar').appendChild(D.trustBar(render));
+    render();
+  }, D.fail);
+})();
+</script>
+</body>
+</html>

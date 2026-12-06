@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proteomics Sampling Targets - Drawers</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<noscript><div class="wrap"><p>This page needs JavaScript to load its data.</p></div></noscript>
+<main id="main"><div class="wrap">
+<p class="crumbs"><a href="index.html">Home</a> / Proteomics Targets</p>
+<h1>East &amp; Southeast Asian Proteomics Target List</h1>
+<p class="lede">All 61 East and Southeast Asian sites in <code>sol61_v8</code>, ranked transparently for enamel proteomics sampling priority based on tooth/jaw material, 30–350 ka time window, conflicting taxonomic claims, prior aDNA failure, and lack of existing proteomics coverage. Click any site to open its full provenance page.</p>
+
+<div class="stats" id="stats"></div>
+
+<div class="bar">
+  <label for="reg">Region <select id="reg"><option value="">All regions</option></select></label>
+  <label for="st">Molecular status <select id="st"><option value="">All statuses</option></select></label>
+  <label for="sort">Sort <select id="sort">
+    <option value="score">Priority score (high → low)</option>
+    <option value="recs">Hominin records (high → low)</option>
+    <option value="age">Youngest date (low → high)</option>
+    <option value="name">Site name (A → Z)</option>
+  </select></label>
+  <label for="q">Filter <input class="text" id="q" type="search" placeholder="site, taxon, specimen" autocomplete="off"></label>
+</div>
+<p class="small muted" id="count"></p>
+<div id="table"></div>
+</div></main>
+<script src="app.js"></script>
+<script>
+(function () {
+  var D = Drawers, h = D.h, data;
+  D.chrome('targets', 'Proteomics Targets');
+
+  function fmtAge(c) {
+    if (c.min_ka == null && c.max_ka == null) return '—';
+    if (c.min_ka === c.max_ka) return c.min_ka + ' ka';
+    return (c.min_ka != null ? c.min_ka : '?') + '–' + (c.max_ka != null ? c.max_ka : '?') + ' ka';
+  }
+
+  function render() {
+    var reg = document.getElementById('reg').value;
+    var st = document.getElementById('st').value;
+    var sort = document.getElementById('sort').value;
+    var q = document.getElementById('q').value.trim().toLowerCase();
+
+    var list = (data.candidates || []).filter(function (c) {
+      if (reg && c.region !== reg) return false;
+      if (st && c.molecular_status !== st) return false;
+      if (q) {
+        var s = [c.site, c.region, c.molecular_status, (c.own_taxa || []).join(' '), (c.specimens || []).join(' '), (c.reasons || []).join(' ')].join(' ').toLowerCase();
+        if (s.indexOf(q) < 0) return false;
+      }
+      return true;
+    }).slice();
+
+    list.sort(function (a, b) {
+      if (sort === 'recs') return (b.hom_recs || 0) - (a.hom_recs || 0) || a.site.localeCompare(b.site);
+      if (sort === 'age') return (a.min_ka == null ? 99999 : a.min_ka) - (b.min_ka == null ? 99999 : b.min_ka) || a.site.localeCompare(b.site);
+      if (sort === 'name') return a.site.localeCompare(b.site);
+      return (b.score || 0) - (a.score || 0) || (b.hom_recs || 0) - (a.hom_recs || 0) || a.site.localeCompare(b.site);
+    });
+
+    document.getElementById('count').textContent = 'Showing ' + list.length + ' of ' + data.candidates.length + ' sites.';
+    var tb = h('tbody');
+    list.forEach(function (c, idx) {
+      var siteNode = c.site_slug
+        ? h('a', { href: 'site.html?s=' + encodeURIComponent(c.site_slug) }, h('strong', { text: c.site }))
+        : h('strong', { text: c.site });
+      var mat = [c.tooth_recs ? c.tooth_recs + ' teeth' : '', c.jaw_recs ? c.jaw_recs + ' jaw' : '', c.cranial_recs ? c.cranial_recs + ' cranium' : ''].filter(Boolean).join(', ') || '—';
+      var taxa = (c.own_taxa || []).join(', ') || '—';
+      var saps = (c.own_sap_loci || []).join(', ');
+      tb.appendChild(h('tr', null,
+        h('td', { class: 'num', text: String(idx + 1) }),
+        h('td', null, siteNode, h('div', { class: 'small muted', text: (c.specimens || []).slice(0, 4).join(', ') })),
+        h('td', { class: 'nowrap', text: c.region || '' }),
+        h('td', { class: 'num' }, h('strong', { text: String(c.score) })),
+        h('td', null, D.statusBadge(c.molecular_status)),
+        h('td', { class: 'nowrap', text: fmtAge(c) }),
+        h('td', { class: 'small', text: mat }),
+        h('td', { class: 'small', text: taxa + (saps ? ' [' + saps + ']' : '') }),
+        h('td', { class: 'small muted', text: (c.reasons || []).join('; ') })));
+    });
+    var box = document.getElementById('table');
+    box.innerHTML = '';
+    box.appendChild(h('div', { class: 'tablewrap' }, h('table', null,
+      h('thead', null, h('tr', null, ['#', 'Site & specimens', 'Region', 'Score', 'Molecular status', 'Date span', 'Elements (recs)', 'Own taxa / SAPs', 'Score breakdown'].map(function (t) { return h('th', { text: t }); }))),
+      tb)));
+  }
+
+  D.load('targets').then(function (d) {
+    data = d;
+    var cands = d.candidates || [];
+    var sampled = cands.filter(function (c) { return c.molecular_status === 'proteomics_sampled' || c.molecular_status === 'genome_reference_site'; }).length;
+    var unres = cands.filter(function (c) { return c.molecular_status === 'proteomics_sampled_unresolved'; }).length;
+    var adnaFail = cands.filter(function (c) { return c.molecular_status === 'aDNA_failed_or_negative'; }).length;
+    var unsamp = cands.filter(function (c) { return c.molecular_status === 'unsampled'; }).length;
+    var sb = document.getElementById('stats');
+    [
+      [cands.length, 'East & SE Asian sites'],
+      [sampled, 'sampled / genome benchmarks'],
+      [unres, 'proteomics sampled, unresolved'],
+      [adnaFail, 'aDNA failed / negative'],
+      [unsamp, 'unsampled candidates']
+    ].forEach(function (x) {
+      sb.appendChild(h('div', { class: 'stat' }, h('b', { text: String(x[0]) }), h('span', { text: x[1] })));
+    });
+
+    var regs = {}, sts = {};
+    cands.forEach(function (c) { if (c.region) regs[c.region] = 1; if (c.molecular_status) sts[c.molecular_status] = 1; });
+    var rsel = document.getElementById('reg');
+    Object.keys(regs).sort().forEach(function (r) { rsel.appendChild(h('option', { value: r, text: r })); });
+    var ssel = document.getElementById('st');
+    Object.keys(sts).sort().forEach(function (s) { ssel.appendChild(h('option', { value: s, text: s.replace(/_/g, ' ') })); });
+
+    ['reg', 'st', 'sort'].forEach(function (id) { document.getElementById(id).addEventListener('change', render); });
+    document.getElementById('q').addEventListener('input', render);
+    render();
+  }, D.fail);
+})();
+</script>
+</body>
+</html>

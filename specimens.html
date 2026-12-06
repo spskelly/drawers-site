@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Specimens - Drawers</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<noscript><div class="wrap"><p>This page needs JavaScript to load the specimen list.</p></div></noscript>
+<main id="main"><div class="wrap">
+<p class="crumbs"><a href="index.html">Home</a> / Specimens</p>
+<h1>Canonical Specimens</h1>
+<p class="lede">All 78 named canonical fossil specimens in the public export. Open any specimen to compare every paper that reports on it side by side with its age timeline and measurements.</p>
+
+<div class="bar">
+  <label for="q">Filter <input class="text" id="q" type="search" placeholder="specimen name, site, taxon" autocomplete="off"></label>
+  <label for="sort">Sort <select id="sort">
+    <option value="recs">Records (most first)</option>
+    <option value="papers">Papers (most first)</option>
+    <option value="name">Name (A → Z)</option>
+  </select></label>
+</div>
+<p class="small muted" id="count"></p>
+<div id="list"></div>
+</div></main>
+<script src="app.js"></script>
+<script>
+(function () {
+  var D = Drawers, h = D.h, specs = [];
+  D.chrome('specimens', 'Specimens');
+
+  function render() {
+    var q = document.getElementById('q').value.trim().toLowerCase();
+    var sort = document.getElementById('sort').value;
+    var list = specs.filter(function (s) {
+      if (!q) return true;
+      var hay = [s.name, s.code, (s.sites || []).join(' '), (s.calls || []).map(function (c) { return c.taxon; }).join(' ')].join(' ').toLowerCase();
+      return hay.indexOf(q) >= 0;
+    }).slice();
+    list.sort(function (a, b) {
+      if (sort === 'papers') return b.papers - a.papers || b.records - a.records;
+      if (sort === 'name') return a.name.localeCompare(b.name);
+      return b.records - a.records || a.name.localeCompare(b.name);
+    });
+    document.getElementById('count').textContent = 'Showing ' + list.length + ' of ' + specs.length + ' canonical specimens.';
+    var tb = h('tbody');
+    list.forEach(function (s) {
+      var callsTxt = (s.calls || []).map(function (c) { return c.taxon + ' (' + c.papers + ')'; }).join(', ') || '—';
+      var ageTxt = s.age ? (s.age.low_ka === s.age.high_ka ? s.age.low_ka + ' ka' : s.age.low_ka + '–' + s.age.high_ka + ' ka') : '—';
+      tb.appendChild(h('tr', null,
+        h('td', null, h('a', { href: 'specimen.html?s=' + encodeURIComponent(s.slug) }, h('strong', { text: s.name }))),
+        h('td', { class: 'small', text: (s.sites || []).join(', ') || '—' }),
+        h('td', { class: 'nowrap small', text: ageTxt }),
+        h('td', { class: 'small', text: callsTxt }),
+        h('td', { class: 'num', text: String(s.papers) }),
+        h('td', { class: 'num', text: s.records.toLocaleString('en-US') })));
+    });
+    var box = document.getElementById('list');
+    box.innerHTML = '';
+    box.appendChild(h('div', { class: 'tablewrap' }, h('table', null,
+      h('thead', null, h('tr', null, ['Specimen', 'Site(s)', 'Dated span', 'Taxon calls', 'Papers', 'Records'].map(function (t, i) { return h('th', { class: i >= 4 ? 'num' : null, text: t }); }))),
+      tb)));
+  }
+
+  D.load('specimens').then(function (d) {
+    specs = d.specimens || [];
+    document.getElementById('q').addEventListener('input', render);
+    document.getElementById('sort').addEventListener('change', render);
+    render();
+  }, D.fail);
+})();
+</script>
+</body>
+</html>

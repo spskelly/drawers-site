@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Papers - Drawers</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<noscript><div class="wrap"><p>This page needs JavaScript to load the paper list.</p></div></noscript>
+<main id="main"><div class="wrap">
+<p class="crumbs"><a href="index.html">Home</a> / Papers</p>
+<h1>Extracted Papers</h1>
+<p class="lede">Every paper in the public export that has extracted records. Open any paper to read its facts in page order with exact quotes, trust labels, and DOI links.</p>
+
+<div class="bar">
+  <label for="q">Filter <input class="text" id="q" type="search" placeholder="title, author, year, venue, source id" autocomplete="off"></label>
+  <label for="lang">Language <select id="lang"><option value="">All</option></select></label>
+  <label for="sort">Sort <select id="sort">
+    <option value="year">Year (newest first)</option>
+    <option value="recs">Records (most first)</option>
+    <option value="title">Title (A → Z)</option>
+  </select></label>
+</div>
+<p class="small muted" id="count"></p>
+<div id="list"></div>
+</div></main>
+<script src="app.js"></script>
+<script>
+(function () {
+  var D = Drawers, h = D.h, papers = [];
+  D.chrome('papers', 'Papers');
+
+  function render() {
+    var q = document.getElementById('q').value.trim().toLowerCase();
+    var lang = document.getElementById('lang').value;
+    var sort = document.getElementById('sort').value;
+    var list = papers.filter(function (p) {
+      if (lang && (p.lang || 'unknown') !== lang) return false;
+      if (q) {
+        var s = [p.id, p.title, p.title_en, (p.authors || []).join(' '), p.year, p.venue, p.doi].join(' ').toLowerCase();
+        if (s.indexOf(q) < 0) return false;
+      }
+      return true;
+    }).slice();
+    list.sort(function (a, b) {
+      if (sort === 'recs') return b.records - a.records || a.id.localeCompare(b.id);
+      if (sort === 'title') return D.plain(a.title).localeCompare(D.plain(b.title));
+      return (b.year || 0) - (a.year || 0) || b.records - a.records || a.id.localeCompare(b.id);
+    });
+    document.getElementById('count').textContent = 'Showing ' + list.length + ' of ' + papers.length + ' extracted papers.';
+    var tb = h('tbody');
+    list.forEach(function (p) {
+      tb.appendChild(h('tr', null,
+        h('td', { class: 'num', text: p.year ? String(p.year) : '—' }),
+        h('td', null,
+          h('a', { href: 'paper.html?id=' + encodeURIComponent(p.id) }, D.titleNode(p.title, p.title_en)),
+          h('div', { class: 'small muted', text: [D.authorsLine(p), p.venue].filter(Boolean).join(' · ') })),
+        h('td', { class: 'nowrap small', text: p.lang || '—' }),
+        h('td', { class: 'num', text: p.verified.toLocaleString('en-US') + ' / ' + p.records.toLocaleString('en-US') }),
+        h('td', { class: 'nowrap' }, p.doi ? h('a', { href: 'https://doi.org/' + p.doi, rel: 'noopener', text: 'DOI' }) : h('span', { class: 'muted', text: '—' }))));
+    });
+    var box = document.getElementById('list');
+    box.innerHTML = '';
+    box.appendChild(h('div', { class: 'tablewrap' }, h('table', null,
+      h('thead', null, h('tr', null, [
+        h('th', { class: 'num', text: 'Year' }),
+        h('th', { text: 'Paper' }),
+        h('th', { text: 'Lang' }),
+        h('th', { class: 'num', text: 'Verified / Total' }),
+        h('th', { text: 'Link' })
+      ])), tb)));
+  }
+
+  D.load('papers').then(function (d) {
+    papers = d.papers || [];
+    var langs = {};
+    papers.forEach(function (p) { langs[p.lang || 'unknown'] = 1; });
+    var lsel = document.getElementById('lang');
+    Object.keys(langs).sort().forEach(function (l) { lsel.appendChild(h('option', { value: l, text: l })); });
+    document.getElementById('q').addEventListener('input', render);
+    document.getElementById('lang').addEventListener('change', render);
+    document.getElementById('sort').addEventListener('change', render);
+    render();
+  }, D.fail);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Search - Drawers</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<noscript><div class="wrap"><p>This page needs JavaScript to search the registry.</p></div></noscript>
+<main id="main"><div class="wrap">
+<p class="crumbs"><a href="index.html">Home</a> / Search</p>
+<h1>Search the Registry</h1>
+<form class="search big" id="f" role="search">
+  <input type="search" id="q" name="q" placeholder="Try: Chuanshandong, AMBN, Bianfu, Harbin, Denisovan, Xing 2026" aria-label="Search the registry" autocomplete="off">
+  <button class="primary" type="submit">Search</button>
+</form>
+<p class="small muted" id="scope">Loading search index...</p>
+<div id="bar"></div>
+<div id="out" aria-live="polite"></div>
+</div></main>
+<script src="app.js"></script>
+<script>
+(function () {
+  var D = Drawers, h = D.h, idx, meta, terms = [];
+  D.chrome('search', 'Search');
+  var qi = document.getElementById('q');
+  qi.value = D.param('q');
+  document.getElementById('f').addEventListener('submit', function (e) {
+    e.preventDefault();
+    try {
+      var u = new URL(window.location.href);
+      u.searchParams.set('q', qi.value);
+      window.history.replaceState(null, '', u);
+    } catch (err) {}
+    run();
+  });
+
+  function matchAll(hay) {
+    hay = hay.toLowerCase();
+    return terms.every(function (t) { return hay.indexOf(t) >= 0; });
+  }
+
+  function run() {
+    var q = qi.value.trim().toLowerCase(), out = document.getElementById('out');
+    out.innerHTML = '';
+    terms = q.split(/\s+/).filter(Boolean);
+    if (!terms.length) {
+      out.appendChild(h('p', { text: 'Type a site, specimen, taxon, protein/SAP (e.g., AMBN 253), author, or paper title.' }));
+      return;
+    }
+    var all = D.showAll();
+
+    var sites = (idx.sites || []).filter(function (s) {
+      return matchAll([s.name, s.region, s.molecular_status, (s.specimens || []).join(' '), (s.calls || []).map(function (c) { return c.taxon; }).join(' ')].join(' '));
+    });
+    var specs = (idx.specimens || []).filter(function (s) {
+      return matchAll([s.name, s.code, (s.sites || []).join(' '), (s.calls || []).map(function (c) { return c.taxon; }).join(' ')].join(' '));
+    });
+    var taxa = (idx.taxa || []).filter(function (t) { return matchAll(t.name); });
+    var papers = (idx.papers || []).filter(function (p) {
+      return matchAll([p.id, p.title, p.title_en, (p.authors || []).join(' '), p.year, p.venue, p.doi].join(' '));
+    });
+    var saps = (idx.saps || []).filter(function (s) {
+      return matchAll([s.protein, s.position, s.allele, s.site, s.specimen, s.subject, s.source_id, s.raw_value].join(' '));
+    });
+    var recs = (idx.records || []).filter(function (r) {
+      if (!all && !D.isOk(r.trust)) return false;
+      var p = (idx.record_papers || {})[r.src] || {};
+      return matchAll([r.attr, r.val, r.quote, r.spec, r.code, r.ta, r.src, p.title, (p.authors || []).join(' '), p.year].join(' '));
+    });
+
+    var summaryParts = [];
+    if (sites.length) summaryParts.push(sites.length + ' sites');
+    if (specs.length) summaryParts.push(specs.length + ' specimens');
+    if (taxa.length) summaryParts.push(taxa.length + ' taxa');
+    if (papers.length) summaryParts.push(papers.length + ' papers');
+    if (saps.length) summaryParts.push(saps.length + ' proteomics SAP calls');
+    if (recs.length) summaryParts.push(recs.length + ' taxonomic records');
+    out.appendChild(h('p', null, h('strong', { text: summaryParts.length ? summaryParts.join(' · ') : 'No matches in the index.' })));
+
+    if (sites.length) {
+      out.appendChild(h('h2', { text: 'Sites (' + sites.length + ')' }));
+      var sc = h('div', { class: 'cards' });
+      sites.slice(0, 12).forEach(function (s) {
+        sc.appendChild(h('a', { class: 'card', href: 'site.html?s=' + encodeURIComponent(s.slug) },
+          h('strong', { text: s.name }),
+          h('span', { text: [s.region, s.records.toLocaleString('en-US') + ' records', s.papers + ' papers'].filter(Boolean).join(' · ') })));
+      });
+      out.appendChild(sc);
+    }
+    if (specs.length) {
+      out.appendChild(h('h2', { text: 'Specimens (' + specs.length + ')' }));
+      var spc = h('div', { class: 'cards' });
+      specs.slice(0, 12).forEach(function (s) {
+        spc.appendChild(h('a', { class: 'card', href: 'specimen.html?s=' + encodeURIComponent(s.slug) },
+          h('strong', { text: s.name }),
+          h('span', { text: [s.sites && s.sites.join(', '), s.records.toLocaleString('en-US') + ' records'].filter(Boolean).join(' · ') })));
+      });
+      out.appendChild(spc);
+    }
+    if (taxa.length) {
+      out.appendChild(h('h2', { text: 'Taxa (' + taxa.length + ')' }));
+      var tc = h('div', { class: 'chips' });
+      taxa.forEach(function (t) {
+        tc.appendChild(h('a', { class: 'chip', href: 'taxon.html?t=' + encodeURIComponent(t.slug), text: t.name + ' (' + t.firm + ' firm, ' + t.tentative + ' tent.)' }));
+      });
+      out.appendChild(tc);
+    }
+    if (saps.length) {
+      out.appendChild(h('h2', { text: 'Proteomics SAP Calls (' + saps.length + ')' }));
+      var tb = h('tbody');
+      saps.slice(0, 20).forEach(function (r) {
+        tb.appendChild(h('tr', null,
+          h('td', null, h('code', { text: (r.protein || '') + (r.position ? ' ' + r.position : '') + ' ' + (r.allele || '') })),
+          h('td', null, r.site_slug ? h('a', { href: 'site.html?s=' + encodeURIComponent(r.site_slug), text: r.site }) : (r.site || '—')),
+          h('td', { text: r.specimen || r.subject || '—' }),
+          h('td', { text: r.origin || '' }),
+          h('td', null, h('a', { href: 'paper.html?id=' + encodeURIComponent(r.source_id), text: r.source_id }))));
+      });
+      out.appendChild(h('div', { class: 'tablewrap' }, h('table', null,
+        h('thead', null, h('tr', null, ['SAP', 'Site', 'Specimen', 'Origin', 'Paper'].map(function (t) { return h('th', { text: t }); }))), tb)));
+    }
+    if (papers.length) {
+      out.appendChild(h('h2', { text: 'Papers (' + papers.length + ')' }));
+      papers.slice(0, 25).forEach(function (p) {
+        out.appendChild(h('div', { class: 'rec t-verified' },
+          h('div', { class: 'val' }, h('a', { href: 'paper.html?id=' + encodeURIComponent(p.id) }, D.titleNode(p.title, p.title_en))),
+          h('div', { class: 'meta' },
+            h('span', { text: [p.year, D.authorsLine(p), p.venue].filter(Boolean).join(' · ') }),
+            h('span', { text: p.verified.toLocaleString('en-US') + ' / ' + p.records.toLocaleString('en-US') + ' verified' }),
+            p.doi ? h('a', { href: 'https://doi.org/' + p.doi, rel: 'noopener', text: 'DOI' }) : null)));
+      });
+    }
+    if (recs.length) {
+      out.appendChild(h('h2', { text: 'Taxonomic Assignment Records (' + recs.length + ')' }));
+      var rbox = h('div');
+      out.appendChild(rbox);
+      D.more(recs, function (r) { return D.recCard(r, idx.record_papers, meta, terms); }, rbox, 25);
+    }
+  }
+
+  Promise.all([D.load('search_index'), D.meta()]).then(function (a) {
+    idx = a[0]; meta = a[1];
+    document.getElementById('scope').innerHTML = '';
+    document.getElementById('scope').appendChild(document.createTextNode(
+      'Searches all ' + meta.counts.papers + ' papers, ' + meta.counts.sites + ' sites, ' + meta.counts.specimens + ' specimens, ' +
+      meta.counts.taxa + ' taxa, ' + meta.counts.sap_calls + ' proteomics SAP calls, and ' + meta.counts.search_records.toLocaleString('en-US') +
+      ' taxonomic assignment records. Open any paper or site page to filter all of its individual rows, or '));
+    document.getElementById('scope').appendChild(h('a', { href: 'method.html#download', text: 'download the full SQLite database (' + meta.records.toLocaleString('en-US') + ' records)' }));
+    document.getElementById('scope').appendChild(document.createTextNode(' for full-text SQL queries.'));
+    document.getElementById('bar').appendChild(D.trustBar(run));
+    run();
+  }, D.fail);
+})();
+</script>
+</body>
+</html>

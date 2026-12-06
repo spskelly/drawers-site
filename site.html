@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Site - Drawers</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<noscript><div class="wrap"><p>This page needs JavaScript to show its data.</p></div></noscript>
+<main id="main"><div class="wrap">
+<p class="crumbs"><a href="index.html">Home</a> / <a href="sites.html">Sites</a></p>
+<h1 id="title">Site</h1>
+<p class="lede" id="lede"></p>
+<section class="summary" id="summary" aria-label="In short"></section>
+<div id="bar"></div>
+
+<h2>Age readings, paper by paper</h2>
+<p class="small muted">Each row is one work (paper plus its supplements). Select a marker to inspect the exact quote and page.</p>
+<div id="timeline"></div>
+<div id="tlcard" class="tl-card" aria-live="polite"></div>
+<details class="tl-table"><summary>All dated readings (table)</summary>
+<div id="dating"></div>
+</details>
+
+<h2>Records by category</h2>
+<div class="bar"><label for="flt">Filter site records</label><input class="text" id="flt" type="search" placeholder="taxon, specimen, protein, tooth, quote" autocomplete="off"></div>
+<div id="groups"></div>
+</div></main>
+<script src="app.js"></script>
+<script src="timeline.js"></script>
+<script>
+(function () {
+  var D = Drawers, h = D.h, site, meta;
+  var sslug = D.param('s').replace(/[^a-z0-9-]/g, '');
+  D.chrome('sites', 'Site');
+  var CLAIM = {
+    taxonomic_assignment: 'Taxonomic assignments', comparison_affinity: 'Comparisons & affinities',
+    morphological_description: 'Morphology & anatomy', dating_interpretation: 'Dating & chronology',
+    stratigraphy_provenance: 'Stratigraphy & provenance', methods_protocol: 'Methods & protocols',
+    population_history: 'Population history & genetics', preservation_taphonomy: 'Preservation & taphonomy',
+    faunal_environment: 'Fauna & environment', other: 'Other claims', pending: 'Not yet classified'
+  };
+  function fmt(d) {
+    if (d.age_ka != null) return d.age_ka + ' ka' + (d.error_ka != null ? ' ± ' + d.error_ka : '');
+    if (d.low_ka != null && d.high_ka != null) return d.low_ka + ' to ' + d.high_ka + ' ka';
+    if (d.low_ka != null) return 'at least ' + d.low_ka + ' ka';
+    if (d.high_ka != null) return 'up to ' + d.high_ka + ' ka';
+    return '(no number)';
+  }
+  function papersWord(n) { return n + (n === 1 ? ' paper' : ' papers'); }
+
+  function renderSummary() {
+    var s = site.summary, t = site.target, box = document.getElementById('summary');
+    box.innerHTML = '';
+    var dl = h('dl');
+    function item(term, dd) { dl.appendChild(h('dt', { text: term })); dl.appendChild(dd); }
+    if (t) {
+      var dd = h('dd', null,
+        h('span', { text: t.region + ' · ' }),
+        D.statusBadge(t.molecular_status),
+        h('span', { text: ' · Proteomics priority score: ' }),
+        h('strong', { text: String(t.score) }),
+        ' (', h('a', { href: 'targets.html', text: 'see full target ranking' }), ')');
+      item('Proteomics target status', dd);
+      if (t.own_sap_loci && t.own_sap_loci.length) {
+        item('Primary SAP loci', h('dd', null, h('code', { text: t.own_sap_loci.join(', ') }), ' · ', h('a', { href: 'proteomics.html', text: 'SAP Matrix' })));
+      }
+      if (t.reasons && t.reasons.length) {
+        item('Target criteria', h('dd', { class: 'small', text: t.reasons.join('; ') }));
+      }
+    }
+    if (site.specimens && site.specimens.length) {
+      var spdd = h('dd', { class: 'chips' });
+      site.specimens.forEach(function (sp) {
+        spdd.appendChild(h('a', { class: 'chip', href: 'specimen.html?s=' + encodeURIComponent(sp.slug), text: sp.name }));
+      });
+      item('Named specimens', spdd);
+    }
+    if (s.calls && s.calls.length) {
+      var cdd = h('dd');
+      s.calls.forEach(function (c, i) {
+        if (i) cdd.appendChild(document.createTextNode('; '));
+        var ts = D.slug(c.taxon);
+        cdd.appendChild(D.hasTaxon(meta, ts) ? h('a', { href: 'taxon.html?t=' + encodeURIComponent(ts), text: c.taxon }) : h('strong', { text: c.taxon }));
+        cdd.appendChild(document.createTextNode(' in ' + papersWord(c.papers) + (c.tentative ? ' (' + c.tentative + ' tentative)' : '')));
+      });
+      item('Taxonomic calls', cdd);
+    }
+    if (s.age) {
+      var span = s.age.low_ka === s.age.high_ka ? s.age.low_ka + ' ka' : s.age.low_ka + ' to ' + s.age.high_ka + ' ka';
+      item('Dated span', h('dd', { text: span + ' (median ~' + Math.round(s.age.mid_ka) + ' ka) across ' + s.age.readings + ' trusted readings in ' + papersWord(s.age.papers) + '.' }));
+    }
+    item('Evidence', h('dd', { text: s.trusted.toLocaleString('en-US') + ' trusted records from ' + papersWord(s.trusted_papers) + ' (' + s.records.toLocaleString('en-US') + ' records from ' + papersWord(s.papers) + ' total).' }));
+    box.appendChild(h('h2', { text: 'In short' }));
+    box.appendChild(dl);
+  }
+
+  function render() {
+    var all = D.showAll();
+    var q = document.getElementById('flt').value.trim().toLowerCase(), terms = q ? q.split(/\s+/) : [];
+    var recs = site.records.filter(function (r) {
+      if (!all && !D.isOk(r.trust)) return false;
+      if (terms.length) {
+        var hay = ((r.attr || '') + ' ' + (r.val || '') + ' ' + (r.quote || '') + ' ' + (r.spec || '') + ' ' + (r.ta || '')).toLowerCase();
+        if (!terms.every(function (t) { return hay.indexOf(t) >= 0; })) return false;
+      }
+      return true;
+    });
+    var rows = (site.dating || []).filter(function (d) { return all || d.trusted === 1; });
+    D.timeline(site, meta, document.getElementById('timeline'), document.getElementById('tlcard'));
+    var dbox = document.getElementById('dating');
+    dbox.innerHTML = '';
+    if (!rows.length) dbox.appendChild(h('p', { text: 'No trusted age readings.' }));
+    else {
+      var tb = h('tbody');
+      rows.forEach(function (d) {
+        tb.appendChild(h('tr', null,
+          h('td', { class: 'num', text: fmt(d) }),
+          h('td', { text: d.method_code || '' }),
+          h('td', { text: d.material || '' }),
+          h('td', { text: d.raw_value ? '“' + D.plain(d.raw_value) + '”' : '' }),
+          h('td', null, D.paperLink(d.source_id, site.papers[d.source_id], meta)),
+          h('td', { class: 'num', text: d.page != null ? 'p. ' + d.page : '' }),
+          h('td', null, h('span', { class: 'badge b-' + (d.trust_label || 'unresolved'), text: (D.TRUST[d.trust_label] || [d.trust_label])[0] }))));
+      });
+      dbox.appendChild(h('div', { class: 'tablewrap' }, h('table', null,
+        h('thead', null, h('tr', null, ['Age', 'Method', 'Dated', 'As printed', 'Paper', 'Page', 'Trust'].map(function (t) { return h('th', { text: t }); }))), tb)));
+    }
+
+    var groups = {};
+    recs.forEach(function (r) {
+      var g = CLAIM[r.claim] || 'Measurements and other facts';
+      (groups[g] = groups[g] || []).push(r);
+    });
+    var names = Object.keys(groups).sort(function (a, b) { return groups[b].length - groups[a].length; });
+    var gb = document.getElementById('groups');
+    gb.innerHTML = '';
+    if (!names.length) gb.appendChild(h('p', { text: 'No matching records.' }));
+    names.forEach(function (g, idx) {
+      var list = groups[g];
+      var openFirst = idx === 0 && terms.length > 0;
+      var det = h('details', openFirst ? { open: 'open' } : null, h('summary', { text: g + ' (' + list.length.toLocaleString('en-US') + ')' }));
+      var box = h('div');
+      det.appendChild(box);
+      var done = false;
+      function fill() { if (!done) { done = true; D.more(list, function (r) { return D.recCard(r, site.papers, meta, terms); }, box, 25); } }
+      det.addEventListener('toggle', function () { if (det.open) fill(); });
+      if (openFirst) fill();
+      gb.appendChild(det);
+    });
+    document.getElementById('lede').textContent = recs.length.toLocaleString('en-US') + ' records shown from ' +
+      Object.keys(recs.reduce(function (o, r) { o[r.src] = 1; return o; }, {})).length + ' papers (' + site.records.length.toLocaleString('en-US') + ' total across all trust labels).';
+  }
+
+  if (!sslug) { D.fail(new Error('No site specified. Browse all sites at sites.html.')); return; }
+  Promise.all([D.load('sites/' + sslug), D.meta()]).then(function (a) {
+    site = a[0]; meta = a[1];
+    document.getElementById('title').textContent = site.name;
+    document.title = site.name + ' - Drawers';
+    document.getElementById('bar').appendChild(D.trustBar(render));
+    document.getElementById('flt').addEventListener('input', render);
+    renderSummary();
+    render();
+  }, D.fail);
+})();
+</script>
+</body>
+</html>
