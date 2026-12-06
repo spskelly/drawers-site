@@ -8,6 +8,7 @@
 <meta property="og:description" content="61 East & Southeast Asian fossil sites scored by enamel/jaw material, 30-350 ka coexistence window, taxon conflicts, and molecular sampling status.">
 <meta property="og:type" content="website">
 <title>Proteomics Sampling Targets - Drawers</title>
+<link rel="stylesheet" href="vendor/leaflet.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -40,11 +41,12 @@
 <p class="small muted" id="count"></p>
 <div id="table"></div>
 </div></main>
+<script src="vendor/leaflet.js"></script>
 <script src="app.js"></script>
 <script src="map.js"></script>
 <script>
 (function () {
-  var D = Drawers, h = D.h, data, lastList = [], mapView = 'all';
+  var D = Drawers, h = D.h, data, lastList = [];
   D.chrome('targets', 'Proteomics Targets');
 
   function fmtAge(c) {
@@ -81,10 +83,7 @@
 
     document.getElementById('count').textContent = 'Showing ' + list.length + ' of ' + data.candidates.length + ' sites.';
     if (window.DrawersMap) {
-      DrawersMap.draw(list, document.getElementById('map'), document.getElementById('map-card'), mapView, function (nextView) {
-        mapView = nextView;
-        render(false);
-      });
+      DrawersMap.draw(list, document.getElementById('map'));
     }
     var tb = h('tbody');
     list.forEach(function (c, idx) {
