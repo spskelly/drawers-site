@@ -109,7 +109,7 @@
     var p = papers && papers[r.src], tl = TRUST[r.trust] || [r.trust, ''];
     var trustText = tl[0];
     if (r.trust === 'unresolved' && !r.verdict) trustText = 'unresolved: not yet judged';
-    var card = h('div', { class: 'rec t-' + r.trust });
+    var card = h('div', { class: 'rec t-' + r.trust, id: r.id ? 'rec-' + r.id : null });
     card.appendChild(h('div', { class: 'attr', text: plain(r.attr || '') }));
     var val = h('div', { class: 'val' }, hl(plain(r.val || '(no value)'), terms));
     if (r.unit) val.appendChild(h('span', { class: 'unit', text: ' ' + r.unit }));
@@ -228,11 +228,51 @@
     box.innerHTML = ''; box.appendChild(btn); next();
   }
 
+  function syncQuery(obj) {
+    try {
+      var u = new URL(window.location.href);
+      Object.keys(obj).forEach(function (k) {
+        var v = obj[k];
+        if (v === null || v === undefined || v === '' || v === false) u.searchParams.delete(k);
+        else u.searchParams.set(k, String(v));
+      });
+      window.history.replaceState(null, '', u);
+    } catch (e) {}
+  }
+
+  function downloadCsv(filename, headers, rows) {
+    function esc(v) {
+      var s = v == null ? '' : String(v);
+      return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    }
+    var lines = [headers.map(esc).join(',')];
+    rows.forEach(function (r) { lines.push(r.map(esc).join(',')); });
+    var blob = new Blob(['\uFEFF' + lines.join('\r\n') + '\r\n'], { type: 'text/csv;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { document.body.removeChild(a); URL.revokeObjectURL(url); }, 100);
+  }
+
+  function browseTabs(active) {
+    var tabs = [
+      ['papers.html', 'Papers', 'papers'],
+      ['sites.html', 'Sites', 'sites'],
+      ['specimens.html', 'Specimens', 'specimens'],
+      ['taxa.html', 'Taxa', 'taxa'],
+      ['measure.html?c=m38', 'Measurements', 'measure']
+    ];
+    return h('div', { class: 'subtabs', role: 'navigation', 'aria-label': 'Browse registry' },
+      tabs.map(function (t) { return h('a', { href: t[0], 'aria-current': t[2] === active ? 'page' : null, text: t[1] }); }));
+  }
+
   window.Drawers = {
     h: h, load: load, param: param, plain: plain, hasCJK: hasCJK, slug: slug,
     titleNode: titleNode, authorsLine: authorsLine, recCard: recCard, trustBar: trustBar,
     showAll: showAll, isOk: isOk, chrome: chrome, fail: fail, more: more, meta: metaLoaded,
     paperLink: paperLink, hasPaper: hasPaper, hasSpec: hasSpec, hasTaxon: hasTaxon,
-    statusBadge: statusBadge, hl: hl, TRUST: TRUST, store: store
+    statusBadge: statusBadge, hl: hl, TRUST: TRUST, store: store,
+    syncQuery: syncQuery, downloadCsv: downloadCsv, browseTabs: browseTabs
   };
 })();

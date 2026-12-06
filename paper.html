@@ -31,14 +31,17 @@
 (function () {
   var D = Drawers, h = D.h, pg, meta;
   var id = D.param('id').replace(/[^a-z0-9_]/g, '');
+  var focusRec = D.param('rec');
   D.chrome('papers', 'Paper');
   function term(r, t) {
     var s = ((r.attr || '') + ' ' + (r.val || '') + ' ' + (r.quote || '') + ' ' + (r.spec || '') + ' ' + (r.ta || '') + ' ' + (r.id || '')).toLowerCase();
     return s.indexOf(t) >= 0;
   }
-  function render() {
-    var t = document.getElementById('flt').value.trim().toLowerCase(), terms = t ? t.split(/\s+/) : [];
+  function render(sync) {
+    var qRaw = document.getElementById('flt').value.trim();
+    var t = qRaw.toLowerCase(), terms = t ? t.split(/\s+/) : [];
     var runF = document.getElementById('runSel').value;
+    if (sync) D.syncQuery({ id: id, q: qRaw, run: runF, rec: '' });
     var recs = pg.records.filter(function (r) {
       if (runF && r.run !== runF) return false;
       return terms.every(function (x) { return term(r, x); });
@@ -47,10 +50,22 @@
     var papers = {};
     papers[id] = pg.bib;
     var okBox = document.getElementById('ok'), badBox = document.getElementById('bad');
-    if (ok.length) D.more(ok, function (r) { return D.recCard(r, papers, meta, terms); }, okBox, 40);
+    if (ok.length) D.more(ok, function (r) {
+      var c = D.recCard(r, papers, meta, terms);
+      if (focusRec && r.id === focusRec) c.className += ' rec-focus';
+      return c;
+    }, okBox, 40);
     else { okBox.innerHTML = ''; okBox.appendChild(h('p', { text: 'No verified record matches.' })); }
-    if (bad.length) D.more(bad, function (r) { return D.recCard(r, papers, meta, terms); }, badBox, 40);
+    if (bad.length) D.more(bad, function (r) {
+      var c = D.recCard(r, papers, meta, terms);
+      if (focusRec && r.id === focusRec) c.className += ' rec-focus';
+      return c;
+    }, badBox, 40);
     else { badBox.innerHTML = ''; badBox.appendChild(h('p', { text: 'None.' })); }
+    if (focusRec) {
+      var target = document.getElementById('rec-' + focusRec);
+      if (target) { target.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+    }
   }
   if (!id) { D.fail(new Error('No paper id specified. Browse all papers at papers.html.')); return; }
   Promise.all([D.load('papers/' + id), D.meta()]).then(function (a) {
@@ -79,11 +94,17 @@
     var runKeys = Object.keys(runs).sort();
     var rsel = document.getElementById('runSel');
     runKeys.forEach(function (rk) { rsel.appendChild(h('option', { value: rk, text: rk + ' (' + runs[rk] + ')' })); });
-    if (runs['sol61_v8'] && runKeys.length > 1) rsel.value = 'sol61_v8';
+    if (D.param('run')) rsel.value = D.param('run');
+    else if (runs['sol61_v8'] && runKeys.length > 1) rsel.value = 'sol61_v8';
 
-    document.getElementById('flt').addEventListener('input', render);
-    rsel.addEventListener('change', render);
-    render();
+    // Deep-link support: ?rec=<record_id> or ?q=<query>
+    var qInit = D.param('q');
+    if (focusRec && !qInit) document.getElementById('flt').value = focusRec;
+    else if (qInit) document.getElementById('flt').value = qInit;
+
+    document.getElementById('flt').addEventListener('input', function () { focusRec = ''; render(true); });
+    rsel.addEventListener('change', function () { render(true); });
+    render(false);
   }, D.fail);
 })();
 </script>

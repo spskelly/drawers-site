@@ -3,6 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="61 East and Southeast Asian fossil hominin sites ranked transparently for enamel proteomics sampling priority.">
+<meta property="og:title" content="Proteomics Sampling Targets - Drawers">
+<meta property="og:description" content="61 East & Southeast Asian fossil sites scored by enamel/jaw material, 30-350 ka coexistence window, taxon conflicts, and molecular sampling status.">
+<meta property="og:type" content="website">
 <title>Proteomics Sampling Targets - Drawers</title>
 <link rel="stylesheet" href="style.css">
 </head>
@@ -12,7 +16,7 @@
 <main id="main"><div class="wrap">
 <p class="crumbs"><a href="index.html">Home</a> / Proteomics Targets</p>
 <h1>East &amp; Southeast Asian Proteomics Target List</h1>
-<p class="lede">All 61 East and Southeast Asian sites in <code>sol61_v8</code>, ranked transparently for enamel proteomics sampling priority based on tooth/jaw material, 30–350 ka time window, conflicting taxonomic claims, prior aDNA failure, and lack of existing proteomics coverage. Click any site to open its full provenance page.</p>
+<p class="lede">All 61 East and Southeast Asian sites in the current corpus, ranked transparently for enamel proteomics sampling priority based on tooth/jaw material, 30–350 ka time window, conflicting taxonomic claims, prior aDNA failure, and lack of existing proteomics coverage. Click any site to open its full provenance page.</p>
 
 <div class="stats" id="stats"></div>
 
@@ -26,6 +30,7 @@
     <option value="name">Site name (A → Z)</option>
   </select></label>
   <label for="q">Filter <input class="text" id="q" type="search" placeholder="site, taxon, specimen" autocomplete="off"></label>
+  <button type="button" id="csvBtn">Download CSV</button>
 </div>
 <p class="small muted" id="count"></p>
 <div id="table"></div>
@@ -33,7 +38,7 @@
 <script src="app.js"></script>
 <script>
 (function () {
-  var D = Drawers, h = D.h, data;
+  var D = Drawers, h = D.h, data, lastList = [];
   D.chrome('targets', 'Proteomics Targets');
 
   function fmtAge(c) {
@@ -42,11 +47,13 @@
     return (c.min_ka != null ? c.min_ka : '?') + '–' + (c.max_ka != null ? c.max_ka : '?') + ' ka';
   }
 
-  function render() {
+  function render(sync) {
     var reg = document.getElementById('reg').value;
     var st = document.getElementById('st').value;
     var sort = document.getElementById('sort').value;
-    var q = document.getElementById('q').value.trim().toLowerCase();
+    var qRaw = document.getElementById('q').value.trim();
+    var q = qRaw.toLowerCase();
+    if (sync) D.syncQuery({ reg: reg, st: st, sort: sort === 'score' ? '' : sort, q: qRaw });
 
     var list = (data.candidates || []).filter(function (c) {
       if (reg && c.region !== reg) return false;
@@ -64,6 +71,7 @@
       if (sort === 'name') return a.site.localeCompare(b.site);
       return (b.score || 0) - (a.score || 0) || (b.hom_recs || 0) - (a.hom_recs || 0) || a.site.localeCompare(b.site);
     });
+    lastList = list;
 
     document.getElementById('count').textContent = 'Showing ' + list.length + ' of ' + data.candidates.length + ' sites.';
     var tb = h('tbody');
@@ -119,9 +127,22 @@
     var ssel = document.getElementById('st');
     Object.keys(sts).sort().forEach(function (s) { ssel.appendChild(h('option', { value: s, text: s.replace(/_/g, ' ') })); });
 
-    ['reg', 'st', 'sort'].forEach(function (id) { document.getElementById(id).addEventListener('change', render); });
-    document.getElementById('q').addEventListener('input', render);
-    render();
+    if (D.param('reg')) rsel.value = D.param('reg');
+    if (D.param('st')) ssel.value = D.param('st');
+    if (D.param('sort')) document.getElementById('sort').value = D.param('sort');
+    if (D.param('q')) document.getElementById('q').value = D.param('q');
+
+    ['reg', 'st', 'sort'].forEach(function (id) { document.getElementById(id).addEventListener('change', function () { render(true); }); });
+    document.getElementById('q').addEventListener('input', function () { render(true); });
+    document.getElementById('csvBtn').addEventListener('click', function () {
+      D.downloadCsv('drawers_proteomics_targets.csv',
+        ['rank', 'site', 'region', 'score', 'molecular_status', 'min_ka', 'max_ka', 'tooth_recs', 'jaw_recs', 'cranial_recs', 'hom_recs', 'n_sources', 'specimens', 'own_taxa', 'own_sap_loci', 'reasons'],
+        lastList.map(function (c, i) {
+          return [i + 1, c.site, c.region, c.score, c.molecular_status, c.min_ka, c.max_ka, c.tooth_recs, c.jaw_recs, c.cranial_recs, c.hom_recs, c.n_sources,
+            (c.specimens || []).join('; '), (c.own_taxa || []).join('; '), (c.own_sap_loci || []).join('; '), (c.reasons || []).join('; ')];
+        }));
+    });
+    render(false);
   }, D.fail);
 })();
 </script>

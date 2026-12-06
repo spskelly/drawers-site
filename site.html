@@ -97,9 +97,11 @@
     box.appendChild(dl);
   }
 
-  function render() {
+  function render(sync) {
     var all = D.showAll();
-    var q = document.getElementById('flt').value.trim().toLowerCase(), terms = q ? q.split(/\s+/) : [];
+    var qRaw = document.getElementById('flt').value.trim();
+    var q = qRaw.toLowerCase(), terms = q ? q.split(/\s+/) : [];
+    if (sync) D.syncQuery({ s: sslug, q: qRaw });
     var recs = site.records.filter(function (r) {
       if (!all && !D.isOk(r.trust)) return false;
       if (terms.length) {
@@ -160,10 +162,11 @@
     site = a[0]; meta = a[1];
     document.getElementById('title').textContent = site.name;
     document.title = site.name + ' - Drawers';
-    document.getElementById('bar').appendChild(D.trustBar(render));
-    document.getElementById('flt').addEventListener('input', render);
+    if (D.param('q')) document.getElementById('flt').value = D.param('q');
+    document.getElementById('bar').appendChild(D.trustBar(function () { render(false); }));
+    document.getElementById('flt').addEventListener('input', function () { render(true); });
     renderSummary();
-    render();
+    render(false);
   }, D.fail);
 })();
 </script>

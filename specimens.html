@@ -11,6 +11,7 @@
 <noscript><div class="wrap"><p>This page needs JavaScript to load the specimen list.</p></div></noscript>
 <main id="main"><div class="wrap">
 <p class="crumbs"><a href="index.html">Home</a> / Specimens</p>
+<div id="subtabs"></div>
 <h1>Canonical Specimens</h1>
 <p class="lede">All 78 named canonical fossil specimens in the public export. Open any specimen to compare every paper that reports on it side by side with its age timeline and measurements.</p>
 
@@ -30,10 +31,13 @@
 (function () {
   var D = Drawers, h = D.h, specs = [];
   D.chrome('specimens', 'Specimens');
+  document.getElementById('subtabs').appendChild(D.browseTabs('specimens'));
 
-  function render() {
-    var q = document.getElementById('q').value.trim().toLowerCase();
+  function render(sync) {
+    var qRaw = document.getElementById('q').value.trim();
+    var q = qRaw.toLowerCase();
     var sort = document.getElementById('sort').value;
+    if (sync) D.syncQuery({ q: qRaw, sort: sort === 'recs' ? '' : sort });
     var list = specs.filter(function (s) {
       if (!q) return true;
       var hay = [s.name, s.code, (s.sites || []).join(' '), (s.calls || []).map(function (c) { return c.taxon; }).join(' ')].join(' ').toLowerCase();
@@ -66,9 +70,11 @@
 
   D.load('specimens').then(function (d) {
     specs = d.specimens || [];
-    document.getElementById('q').addEventListener('input', render);
-    document.getElementById('sort').addEventListener('change', render);
-    render();
+    if (D.param('q')) document.getElementById('q').value = D.param('q');
+    if (D.param('sort')) document.getElementById('sort').value = D.param('sort');
+    document.getElementById('q').addEventListener('input', function () { render(true); });
+    document.getElementById('sort').addEventListener('change', function () { render(true); });
+    render(false);
   }, D.fail);
 })();
 </script>

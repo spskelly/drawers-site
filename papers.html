@@ -3,6 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="All 238 extracted scientific papers in the Drawers East and Southeast Asian hominin fossil registry.">
+<meta property="og:title" content="Extracted Papers - Drawers">
+<meta property="og:description" content="Browse and filter all 238 extracted papers in page order with verbatim quotes, trust labels, and DOI links.">
+<meta property="og:type" content="website">
 <title>Papers - Drawers</title>
 <link rel="stylesheet" href="style.css">
 </head>
@@ -11,6 +15,7 @@
 <noscript><div class="wrap"><p>This page needs JavaScript to load the paper list.</p></div></noscript>
 <main id="main"><div class="wrap">
 <p class="crumbs"><a href="index.html">Home</a> / Papers</p>
+<div id="subtabs"></div>
 <h1>Extracted Papers</h1>
 <p class="lede">Every paper in the public export that has extracted records. Open any paper to read its facts in page order with exact quotes, trust labels, and DOI links.</p>
 
@@ -22,6 +27,7 @@
     <option value="recs">Records (most first)</option>
     <option value="title">Title (A → Z)</option>
   </select></label>
+  <button type="button" id="csvBtn">Download CSV</button>
 </div>
 <p class="small muted" id="count"></p>
 <div id="list"></div>
@@ -29,13 +35,16 @@
 <script src="app.js"></script>
 <script>
 (function () {
-  var D = Drawers, h = D.h, papers = [];
+  var D = Drawers, h = D.h, papers = [], lastList = [];
   D.chrome('papers', 'Papers');
+  document.getElementById('subtabs').appendChild(D.browseTabs('papers'));
 
-  function render() {
-    var q = document.getElementById('q').value.trim().toLowerCase();
+  function render(sync) {
+    var qRaw = document.getElementById('q').value.trim();
+    var q = qRaw.toLowerCase();
     var lang = document.getElementById('lang').value;
     var sort = document.getElementById('sort').value;
+    if (sync) D.syncQuery({ q: qRaw, lang: lang, sort: sort === 'year' ? '' : sort });
     var list = papers.filter(function (p) {
       if (lang && (p.lang || 'unknown') !== lang) return false;
       if (q) {
@@ -49,6 +58,7 @@
       if (sort === 'title') return D.plain(a.title).localeCompare(D.plain(b.title));
       return (b.year || 0) - (a.year || 0) || b.records - a.records || a.id.localeCompare(b.id);
     });
+    lastList = list;
     document.getElementById('count').textContent = 'Showing ' + list.length + ' of ' + papers.length + ' extracted papers.';
     var tb = h('tbody');
     list.forEach(function (p) {
@@ -79,10 +89,18 @@
     papers.forEach(function (p) { langs[p.lang || 'unknown'] = 1; });
     var lsel = document.getElementById('lang');
     Object.keys(langs).sort().forEach(function (l) { lsel.appendChild(h('option', { value: l, text: l })); });
-    document.getElementById('q').addEventListener('input', render);
-    document.getElementById('lang').addEventListener('change', render);
-    document.getElementById('sort').addEventListener('change', render);
-    render();
+    if (D.param('q')) document.getElementById('q').value = D.param('q');
+    if (D.param('lang')) lsel.value = D.param('lang');
+    if (D.param('sort')) document.getElementById('sort').value = D.param('sort');
+    document.getElementById('q').addEventListener('input', function () { render(true); });
+    document.getElementById('lang').addEventListener('change', function () { render(true); });
+    document.getElementById('sort').addEventListener('change', function () { render(true); });
+    document.getElementById('csvBtn').addEventListener('click', function () {
+      D.downloadCsv('drawers_papers.csv',
+        ['source_id', 'year', 'title', 'title_en', 'authors', 'venue', 'lang', 'verified', 'records', 'doi'],
+        lastList.map(function (p) { return [p.id, p.year, p.title, p.title_en || '', (p.authors || []).join('; '), p.venue || '', p.lang || '', p.verified, p.records, p.doi || '']; }));
+    });
+    render(false);
   }, D.fail);
 })();
 </script>

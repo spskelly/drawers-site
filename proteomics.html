@@ -3,6 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="177 trusted palaeoproteomics SAP calls across AMBN, AMELY, and COL1A2 plus 59 molecular sampling events in East and Southeast Asian fossil humans.">
+<meta property="og:title" content="Proteomics SAP Matrix - Drawers">
+<meta property="og:description" content="Interactive 4-locus amino acid polymorphism matrix (AMBN 253, AMBN 273, AMELY 179, COL1A2 996) across East & Southeast Asian fossil humans, linked to verbatim source quotes.">
+<meta property="og:type" content="website">
 <title>Proteomics SAP Matrix - Drawers</title>
 <link rel="stylesheet" href="style.css">
 </head>
@@ -12,7 +16,7 @@
 <main id="main"><div class="wrap">
 <p class="crumbs"><a href="index.html">Home</a> / Proteomics SAP Matrix</p>
 <h1>East &amp; Southeast Asian Palaeoproteomics SAP Matrix</h1>
-<p class="lede">Trusted single amino acid polymorphism (SAP) calls extracted from <code>sol61_v8</code> across enamel (<code>AMBN</code>, <code>AMELY</code>, <code>ENAM</code>) and collagen/dentine (<code>COL1A2</code>) loci, separated by whether the paper measured the specimen itself (<code>this_paper</code>) or cited another study. Every call links back to its source paper and page.</p>
+<p class="lede">Trusted single amino acid polymorphism (SAP) calls extracted across the current corpus for enamel (<code>AMBN</code>, <code>AMELY</code>, <code>ENAM</code>) and collagen/dentine (<code>COL1A2</code>) loci, separated by whether the paper measured the specimen itself (<code>this_paper</code>) or cited another study. Click any allele badge or <em>Quote →</em> link to jump straight to the source record.</p>
 
 <div class="callout small">
   <strong>What is a SAP?</strong> Ancient DNA rarely survives in warm subtropical East Asia, but tooth enamel and bone collagen proteins survive for hundreds of thousands of years. A <strong>Single Amino Acid Polymorphism (SAP)</strong> is a single-letter amino acid difference at a specific position in a protein (e.g., <code>G</code> vs. <code>A</code> at position 253 of enamel ameloblastin, <code>AMBN 253</code>) that acts as a molecular barcode across fossil human lineages. <a href="synthesis.html">Read the full synthesis →</a>
@@ -40,6 +44,7 @@
   <label><input type="checkbox" id="ownOnly" checked> Primary calls only (<code>this_paper</code>)</label>
   <label for="prot">Protein <select id="prot"><option value="">All proteins</option></select></label>
   <label for="q">Filter <input class="text" id="q" type="search" placeholder="site, specimen, allele, paper" autocomplete="off"></label>
+  <button type="button" id="sapCsv">Download CSV</button>
 </div>
 <p class="small muted" id="sap-count"></p>
 <div id="sap-table"></div>
@@ -48,6 +53,7 @@
 <div class="bar">
   <label for="mod">Modality <select id="mod"><option value="">All</option><option value="proteomics">Proteomics</option><option value="aDNA">aDNA</option></select></label>
   <label for="eq">Filter <input class="text" id="eq" type="search" placeholder="site, outcome, specimen" autocomplete="off"></label>
+  <button type="button" id="evCsv">Download CSV</button>
 </div>
 <p class="small muted" id="ev-count"></p>
 <div id="ev-table"></div>
@@ -55,19 +61,15 @@
 <script src="app.js"></script>
 <script>
 (function () {
-  var D = Drawers, h = D.h, data, meta;
+  var D = Drawers, h = D.h, data, meta, lastSaps = [], lastEvents = [];
   D.chrome('proteomics', 'Proteomics SAP Matrix');
 
+  function quoteHref(sid, recId) {
+    return 'paper.html?id=' + encodeURIComponent(sid) + (recId ? '&rec=' + encodeURIComponent(recId) : '');
+  }
   function siteCell(name, sslug) {
     if (!name) return h('span', { class: 'muted', text: '—' });
     return sslug ? h('a', { href: 'site.html?s=' + encodeURIComponent(sslug), text: name }) : h('span', { text: name });
-  }
-  function lociText(loci) {
-    var keys = Object.keys(loci || {}).sort();
-    return keys.map(function (k) {
-      var v = loci[k];
-      return k + ': ' + (Array.isArray(v) ? v.join('/') : String(v));
-    }).join('; ');
   }
 
   function renderSummary() {
@@ -81,11 +83,12 @@
         if (v.peptides) bits.push('peptides: ' + v.peptides);
         if (v.psms) bits.push('PSMs: ' + v.psms);
         if (v.page != null) bits.push('p. ' + v.page);
-        return { allele: v.allele || '?', tip: bits.join(' · ') };
+        bits.push('click to open quote');
+        return { allele: v.allele || '?', tip: bits.join(' · '), rec: v.record_id };
       }
-      return { allele: Array.isArray(v) ? v.join('/') : String(v), tip: '' };
+      return { allele: Array.isArray(v) ? v.join('/') : String(v), tip: '', rec: null };
     }
-    function cellFor(l, k) {
+    function cellFor(l, k, sid) {
       var info = fmtEntry(l[k]);
       if (!info) return h('td', { class: 'nowrap muted', text: '—' });
       var cls = 'badge ' + (
@@ -93,6 +96,9 @@
         : (k === 'AMBN_273' && info.allele.indexOf('V') >= 0) || (k === 'COL1A2_996' && info.allele.indexOf('K') >= 0) ? 'b-ok'
         : 'b-neutral'
       );
+      if (sid && info.rec) {
+        return h('td', { class: 'nowrap' }, h('a', { class: cls, href: quoteHref(sid, info.rec), title: info.tip || null, text: info.allele }));
+      }
       return h('td', { class: 'nowrap' }, h('span', { class: cls, title: info.tip || null, text: info.allele }));
     }
     var rows = (data.summary_own || []).map(function (r) {
@@ -106,10 +112,10 @@
       return h('tr', null,
         h('td', null, siteCell(r.site, r.site_slug)),
         h('td', { text: r.specimen || r.subject || '—' }),
-        cellFor(l, 'AMBN_253'),
-        cellFor(l, 'AMBN_273'),
-        cellFor(l, 'AMELY_179'),
-        cellFor(l, 'COL1A2_996'),
+        cellFor(l, 'AMBN_253', r.source_id),
+        cellFor(l, 'AMBN_273', r.source_id),
+        cellFor(l, 'AMELY_179', r.source_id),
+        cellFor(l, 'COL1A2_996', r.source_id),
         h('td', { class: 'small muted', text: other || '—' }),
         h('td', null, D.paperLink(r.source_id, data.papers[r.source_id], meta)));
     });
@@ -118,10 +124,11 @@
       h('tbody', null, rows))));
   }
 
-  function renderSaps() {
+  function renderSaps(sync) {
     var ownOnly = document.getElementById('ownOnly').checked;
     var prot = document.getElementById('prot').value;
     var q = document.getElementById('q').value.trim().toLowerCase();
+    if (sync) D.syncQuery({ own: ownOnly ? '' : '0', prot: prot, q: document.getElementById('q').value.trim(), mod: document.getElementById('mod').value, eq: document.getElementById('eq').value.trim() });
     var list = (data.saps || []).filter(function (r) {
       if (ownOnly && r.origin !== 'this_paper') return false;
       if (prot && r.protein !== prot) return false;
@@ -131,6 +138,7 @@
       }
       return true;
     });
+    lastSaps = list;
     document.getElementById('sap-count').textContent = 'Showing ' + list.length + ' of ' + data.saps.length + ' SAP calls.';
     var tb = h('tbody');
     list.forEach(function (r) {
@@ -145,18 +153,20 @@
         h('td', { text: r.specimen || r.subject || '' }),
         h('td', null, h('span', { class: 'badge ' + (r.origin === 'this_paper' ? 'b-ok' : 'b-neutral'), text: r.origin || '' })),
         h('td', null, D.paperLink(r.source_id, data.papers[r.source_id], meta)),
-        h('td', { class: 'num', text: r.page != null ? 'p. ' + r.page : '' })));
+        h('td', { class: 'nowrap num' },
+          h('a', { href: quoteHref(r.source_id, r.record_id), text: (r.page != null ? 'p. ' + r.page + ' ' : '') + 'Quote →' }))));
     });
     var box = document.getElementById('sap-table');
     box.innerHTML = '';
     box.appendChild(h('div', { class: 'tablewrap' }, h('table', null,
-      h('thead', null, h('tr', null, ['Locus', 'Allele', 'Support', 'Site', 'Specimen / Subject', 'Origin', 'Paper', 'Page'].map(function (t) { return h('th', { text: t }); }))),
+      h('thead', null, h('tr', null, ['Locus', 'Allele', 'Support', 'Site', 'Specimen / Subject', 'Origin', 'Paper', 'Quote'].map(function (t) { return h('th', { text: t }); }))),
       tb)));
   }
 
-  function renderEvents() {
+  function renderEvents(sync) {
     var mod = document.getElementById('mod').value;
     var q = document.getElementById('eq').value.trim().toLowerCase();
+    if (sync) D.syncQuery({ own: document.getElementById('ownOnly').checked ? '' : '0', prot: document.getElementById('prot').value, q: document.getElementById('q').value.trim(), mod: mod, eq: document.getElementById('eq').value.trim() });
     var list = (data.sampling_events || []).filter(function (r) {
       if (mod && r.modality !== mod) return false;
       if (q) {
@@ -165,6 +175,7 @@
       }
       return true;
     });
+    lastEvents = list;
     document.getElementById('ev-count').textContent = 'Showing ' + list.length + ' of ' + data.sampling_events.length + ' molecular sampling events.';
     var tb = h('tbody');
     list.forEach(function (r) {
@@ -175,12 +186,13 @@
         h('td', { text: r.specimen || r.subject || '' }),
         h('td', { class: 'small', text: D.plain(r.value || r.attribute || '') }),
         h('td', null, D.paperLink(r.source_id, data.papers[r.source_id], meta)),
-        h('td', { class: 'num', text: r.page != null ? 'p. ' + r.page : '' })));
+        h('td', { class: 'nowrap num' },
+          h('a', { href: quoteHref(r.source_id, r.record_id), text: (r.page != null ? 'p. ' + r.page + ' ' : '') + 'Quote →' }))));
     });
     var box = document.getElementById('ev-table');
     box.innerHTML = '';
     box.appendChild(h('div', { class: 'tablewrap' }, h('table', null,
-      h('thead', null, h('tr', null, ['Modality', 'Outcome', 'Site', 'Specimen / Subject', 'Extracted claim', 'Paper', 'Page'].map(function (t) { return h('th', { text: t }); }))),
+      h('thead', null, h('tr', null, ['Modality', 'Outcome', 'Site', 'Specimen / Subject', 'Extracted claim', 'Paper', 'Quote'].map(function (t) { return h('th', { text: t }); }))),
       tb)));
   }
 
@@ -200,15 +212,32 @@
     var sel = document.getElementById('prot');
     Object.keys(prots).sort().forEach(function (p) { sel.appendChild(h('option', { value: p, text: p })); });
 
+    // Restore shareable URL filters
+    if (D.param('own') === '0') document.getElementById('ownOnly').checked = false;
+    if (D.param('prot')) sel.value = D.param('prot');
+    if (D.param('q')) document.getElementById('q').value = D.param('q');
+    if (D.param('mod')) document.getElementById('mod').value = D.param('mod');
+    if (D.param('eq')) document.getElementById('eq').value = D.param('eq');
+
     ['ownOnly', 'prot', 'q'].forEach(function (id) {
-      document.getElementById(id).addEventListener(id === 'q' ? 'input' : 'change', renderSaps);
+      document.getElementById(id).addEventListener(id === 'q' ? 'input' : 'change', function () { renderSaps(true); });
     });
     ['mod', 'eq'].forEach(function (id) {
-      document.getElementById(id).addEventListener(id === 'eq' ? 'input' : 'change', renderEvents);
+      document.getElementById(id).addEventListener(id === 'eq' ? 'input' : 'change', function () { renderEvents(true); });
+    });
+    document.getElementById('sapCsv').addEventListener('click', function () {
+      D.downloadCsv('drawers_proteomics_saps.csv',
+        ['protein', 'position', 'allele', 'peptides', 'psms', 'site', 'specimen', 'subject', 'origin', 'source_id', 'page', 'record_id', 'raw_value'],
+        lastSaps.map(function (r) { return [r.protein, r.position, r.allele, r.peptides, r.psms, r.site, r.specimen, r.subject, r.origin, r.source_id, r.page, r.record_id, r.raw_value]; }));
+    });
+    document.getElementById('evCsv').addEventListener('click', function () {
+      D.downloadCsv('drawers_molecular_sampling_events.csv',
+        ['modality', 'outcome', 'site', 'specimen', 'subject', 'origin', 'source_id', 'page', 'record_id', 'attribute', 'value'],
+        lastEvents.map(function (r) { return [r.modality, r.outcome, r.site, r.specimen, r.subject, r.origin, r.source_id, r.page, r.record_id, r.attribute, r.value]; }));
     });
     renderSummary();
-    renderSaps();
-    renderEvents();
+    renderSaps(false);
+    renderEvents(false);
   }, D.fail);
 })();
 </script>

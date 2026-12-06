@@ -11,6 +11,7 @@
 <noscript><div class="wrap"><p>This page needs JavaScript to show its data.</p></div></noscript>
 <main id="main"><div class="wrap">
 <p class="crumbs"><a href="index.html">Home</a> / Measurements</p>
+<div id="subtabs"></div>
 <h1 id="title">Measurement</h1>
 <div id="tabs" class="ms-tabs" role="navigation" aria-label="Measurements"></div>
 <p class="lede" id="lede"></p>
@@ -30,6 +31,7 @@
   var D = Drawers, h = D.h, f, meta;
   var mslug = (D.param('c') || 'm38').toLowerCase().replace(/[^a-z0-9-]/g, '');
   D.chrome('measure', 'Measurements');
+  document.getElementById('subtabs').appendChild(D.browseTabs('measure'));
   function render() {
     var col = f.column, all = D.showAll();
     var vis = function (t) { return all || t === 1; };
@@ -52,7 +54,23 @@
     (meta.measures || []).forEach(function (m) {
       tabs.appendChild(h('a', { href: 'measure.html?c=' + m.slug, 'aria-current': m.slug === mslug ? 'page' : null, text: m.code + ': ' + m.name }));
     });
-    document.getElementById('bar').appendChild(D.trustBar(render));
+    var csvBtn = h('button', { type: 'button', text: 'Download CSV' });
+    csvBtn.addEventListener('click', function () {
+      var all = D.showAll(), vis = function (t) { return all || t === 1; }, rows = [];
+      f.rows.forEach(function (r) {
+        r.marks.forEach(function (g) {
+          if (!vis(g.trusted)) return;
+          g.ids.forEach(function (id) {
+            var rec = f.records[id] || {};
+            rows.push([f.column.code, f.column.name, f.column.unit, r.code, r.label, rec.val || '', g.v != null ? g.v : '', g.low != null ? g.low : '', g.high != null ? g.high : '', g.err != null ? g.err : '', g.src, rec.page != null ? rec.page : '', rec.trust || '', id]);
+          });
+        });
+      });
+      D.downloadCsv('drawers_measure_' + mslug + '.csv',
+        ['column_code', 'column_name', 'unit', 'specimen_code', 'specimen_label', 'as_printed', 'value', 'low', 'high', 'err', 'source_id', 'page', 'trust_label', 'record_id'],
+        rows);
+    });
+    document.getElementById('bar').appendChild(D.trustBar(render, csvBtn));
     render();
   }, D.fail);
 })();

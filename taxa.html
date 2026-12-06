@@ -11,6 +11,7 @@
 <noscript><div class="wrap"><p>This page needs JavaScript to load the taxon list.</p></div></noscript>
 <main id="main"><div class="wrap">
 <p class="crumbs"><a href="index.html">Home</a> / Taxa</p>
+<div id="subtabs"></div>
 <h1>Assigned Taxa</h1>
 <p class="lede">Every taxon that papers assign specimens or samples to across the public export. <b>Firm</b> calls are stated plainly; <b>tentative</b> calls carry a hedge ("probably", "may be") and are counted separately.</p>
 <div id="list"></div>
@@ -20,6 +21,7 @@
 (function () {
   var D = Drawers, h = D.h;
   D.chrome('taxa', 'Taxa');
+  document.getElementById('subtabs').appendChild(D.browseTabs('taxa'));
   D.load('taxa').then(function (d) {
     var rows = (d.taxa || []).map(function (t) {
       return h('tr', null,
